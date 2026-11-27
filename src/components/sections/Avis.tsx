@@ -1,38 +1,45 @@
 import React, { useState } from 'react';
 import type { CustomerReview } from '../../types';
-import { storageService } from '../../services/storageService';
-import { CheckIcon, ArrowRightIcon } from '../common/Icons';
+import { cachePublicFirestoreRecord, createPublicFirestoreRequest } from '../../services/firebaseDataService';
+import { ArrowRightIcon } from '../common/Icons';
 import './Avis.css';
 
 interface AvisProps {
   reviews: CustomerReview[];
+  whatsapp: string;
 }
 
-export const Avis: React.FC<AvisProps> = ({ reviews }) => {
+export const Avis: React.FC<AvisProps> = ({ reviews, whatsapp }) => {
   // Affiche uniquement les avis réels validés par l'administration
   const approvedReviews = reviews.filter((r) => r.isApproved);
 
   const [authorName, setAuthorName] = useState('');
   const [rating, setRating] = useState(5);
   const [comment, setComment] = useState('');
-  const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [whatsappUrl, setWhatsappUrl] = useState('');
+  const [sendError, setSendError] = useState('');
+  const [sending, setSending] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!authorName.trim() || !comment.trim()) return;
 
-    setIsSubmitting(true);
-    setTimeout(() => {
-      storageService.saveReview({
-        authorName: authorName.trim(),
-        rating,
-        comment: comment.trim(),
-        date: new Date().toISOString().split('T')[0],
-      });
-      setIsSubmitting(false);
+    const message = [
+      'Bonjour, je souhaite proposer un avis client pour Ferrari Lounge 229.',
+      `Nom : ${authorName.trim()}`,
+      `Note : ${rating}/5`,
+      `Commentaire : ${comment.trim()}`,
+      'Je comprends que cet avis sera publié uniquement après validation de l’établissement.',
+    ].join('\n');
+    setWhatsappUrl(`https://wa.me/${whatsapp.replace(/\D/g, '')}?text=${encodeURIComponent(message)}`);
+    setSending(true); setSendError('');
+    try {
+      const record = await createPublicFirestoreRequest('reviews', { authorName: authorName.trim(), rating: Number(rating), comment: comment.trim(), date: new Date().toISOString().slice(0, 10), isApproved: false });
+      cachePublicFirestoreRecord('ferrari_lounge_reviews_v2', record);
       setSubmitted(true);
-    }, 500);
+    } catch (error) { setSendError(error instanceof Error ? error.message : 'Avis non transmis. Réessayez.'); }
+    finally { setSending(false); }
   };
 
   const handleReset = () => {
@@ -40,6 +47,7 @@ export const Avis: React.FC<AvisProps> = ({ reviews }) => {
     setAuthorName('');
     setRating(5);
     setComment('');
+    setWhatsappUrl('');
   };
 
   return (
@@ -58,8 +66,7 @@ export const Avis: React.FC<AvisProps> = ({ reviews }) => {
           </h2>
 
           <p className="section-description mx-auto">
-            L'excellence de notre accueil se mesure à travers vos impressions. Découvrez les retours
-            vérifiés ou partagez votre propre expérience à Ferrari Lounge 229.
+            Consultez les avis publiés et partagez votre expérience.
           </p>
 
           <div className="gold-divider center" />
@@ -68,15 +75,15 @@ export const Avis: React.FC<AvisProps> = ({ reviews }) => {
         <div className="avis-layout">
           {/* Reviews List */}
           <div className="avis-list-col">
-            <h3 className="avis-col-title font-brand">Avis Clients Vérifiés</h3>
+            <h3 className="avis-col-title font-brand">Avis clients</h3>
 
             {approvedReviews.length === 0 ? (
               <div className="card-luxury avis-empty-box">
                 <span className="empty-star">⭐</span>
                 <h4 className="font-brand">Aucun avis publié pour le moment</h4>
                 <p>
-                  Les avis sont modérés avant publication. Soyez le premier client à partager votre
-                  ressenti sur notre cuisine, notre service et notre ambiance à Akpakpa !
+                  Aucun avis n'est publié ici pour le moment. Les avis saisis dans le formulaire
+                  restent sur votre appareil et ne sont pas transmis.
                 </p>
               </div>
             ) : (
@@ -104,26 +111,24 @@ export const Avis: React.FC<AvisProps> = ({ reviews }) => {
           <div className="avis-form-col">
             <div className="card-luxury review-form-card">
               <h3 className="form-heading font-brand">Laisser Votre Avis</h3>
-              <p className="form-subheading">
-                Votre avis sera soumis à notre équipe avant publication sur le site.
-              </p>
+              <p className="form-subheading">Votre avis sera transmis au tableau de bord, puis vérifié avant publication.</p>
 
               {submitted ? (
                 <div className="review-success-state">
-                  <div className="success-icon-wrap">
-                    <CheckIcon size={28} />
-                  </div>
-                  <h4 className="font-brand">Merci pour votre retour !</h4>
+                  <h4 className="font-brand">Votre avis a été transmis</h4>
                   <p>
-                    Votre avis a été enregistré avec succès et sera visible publiquement après
-                    validation par notre administration.
+                    Il est en attente de validation par l’équipe avant publication.
                   </p>
+                  <a className="btn btn-whatsapp" href={whatsappUrl} target="_blank" rel="noopener noreferrer">
+                    Vérifier et envoyer mon avis
+                  </a>
                   <button type="button" className="btn btn-outline-red btn-sm" onClick={handleReset}>
                     Rédiger un autre avis
                   </button>
                 </div>
               ) : (
                 <form onSubmit={handleSubmit} className="review-form">
+                  {sendError && <p className="form-error" role="alert">{sendError}</p>}
                   <div className="form-group">
                     <label className="form-label">
                       Votre Nom ou Prénom <span className="req">*</span>
@@ -171,17 +176,11 @@ export const Avis: React.FC<AvisProps> = ({ reviews }) => {
 
                   <button
                     type="submit"
+                    disabled={sending}
                     className="btn btn-red review-submit-btn"
-                    disabled={isSubmitting}
                   >
-                    {isSubmitting ? (
-                      <span>Envoi en cours...</span>
-                    ) : (
-                      <>
-                        <span>Transmettre mon avis</span>
-                        <ArrowRightIcon size={16} />
-                      </>
-                    )}
+                    <span>{sending ? 'Envoi en cours…' : 'Transmettre mon avis'}</span>
+                    <ArrowRightIcon size={16} />
                   </button>
                 </form>
               )}

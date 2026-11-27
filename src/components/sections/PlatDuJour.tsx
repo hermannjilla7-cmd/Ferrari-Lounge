@@ -7,26 +7,35 @@ interface PlatDuJourProps {
   dailySpecial: DailySpecial;
   onOrderClick: () => void;
   onReserveClick: () => void;
+  phone: string;
 }
 
 export const PlatDuJour: React.FC<PlatDuJourProps> = ({
   dailySpecial,
   onOrderClick,
   onReserveClick,
+  phone,
 }) => {
+  const [today] = React.useState(() => {
+    const now = new Date();
+    const month = String(now.getMonth() + 1).padStart(2, '0');
+    const day = String(now.getDate()).padStart(2, '0');
+    return `${now.getFullYear()}-${month}-${day}`;
+  });
+
   const formatPrice = (p: number) => {
     return new Intl.NumberFormat('fr-FR').format(p) + ' FCFA';
   };
 
-  const formattedDate = new Date(dailySpecial.availableDate || Date.now()).toLocaleDateString(
-    'fr-FR',
-    {
+  const isAvailable = dailySpecial.isActive && dailySpecial.availableDate === today;
+  const formattedDate = dailySpecial.availableDate
+    ? new Date(dailySpecial.availableDate).toLocaleDateString('fr-FR', {
       weekday: 'long',
       day: 'numeric',
       month: 'long',
       year: 'numeric',
-    }
-  );
+    })
+    : null;
 
   return (
     <section id="plat-du-jour" className="section-wrapper plat-section">
@@ -44,31 +53,30 @@ export const PlatDuJour: React.FC<PlatDuJourProps> = ({
           </h2>
 
           <p className="section-description mx-auto">
-            Chaque jour, nos chefs sélectionnent les meilleurs arrivages du marché pour créer une
-            suggestion gastronomique éphémère.
+            La suggestion est affichée lorsqu'un plat et une date de disponibilité ont été renseignés.
           </p>
 
           <div className="gold-divider center" />
         </div>
 
-        {dailySpecial.isActive ? (
+        {isAvailable ? (
           <div className="card-luxury plat-card">
             <div className="plat-visual-wrap">
-              <img
-                src={dailySpecial.image}
-                alt={dailySpecial.title}
-                className="plat-img"
-              />
+              {dailySpecial.image ? (
+                <img src={dailySpecial.image} alt={dailySpecial.title} className="plat-img" />
+              ) : (
+                <div className="plat-img plat-image-placeholder">Photo non renseignée</div>
+              )}
               <div className="plat-img-overlay" />
               <div className="plat-badge-pill">
                 <span className="section-tag-dot" />
-                <span>Suggestion du jour • {formattedDate}</span>
+                <span>Suggestion du jour{formattedDate ? ` • ${formattedDate}` : ''}</span>
               </div>
             </div>
 
             <div className="plat-content">
               <div className="plat-meta-row">
-                <span className="plat-availability-tag badge-green">Disponible ce jour</span>
+                <span className="plat-availability-tag badge-green">Disponible aujourd'hui</span>
                 <span className="plat-price font-brand">{formatPrice(dailySpecial.price)}</span>
               </div>
 
@@ -112,11 +120,11 @@ export const PlatDuJour: React.FC<PlatDuJourProps> = ({
             <span className="empty-icon">🍽️</span>
             <h3 className="empty-title font-brand">Plat du Jour en Préparation</h3>
             <p className="empty-desc">
-              Le Chef annonce la suggestion du jour chaque matin à 10h00. Consultez notre carte
-              complète ou contactez notre standard pour connaître la spécialité du moment.
+              La suggestion du jour n'est pas disponible ou sa date de validité est passée. Contactez
+              l'établissement pour connaître la carte et les disponibilités.
             </p>
-            <a href="tel:+2290142688837" className="btn btn-outline-red btn-sm">
-              Appeler le standard au +229 01 42 68 88 37
+            <a href={`tel:${phone.replace(/\s+/g, '')}`} className="btn btn-outline-red btn-sm">
+              Appeler le standard au {phone}
             </a>
           </div>
         )}

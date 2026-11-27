@@ -1,16 +1,54 @@
 import React, { useState } from 'react';
-import type { TableTheme, Reservation } from '../../types';
-import { storageService } from '../../services/storageService';
-import { CalendarIcon, CheckIcon, ArrowRightIcon } from '../common/Icons';
+import type { TableTheme } from '../../types';
+import { cachePublicFirestoreRecord, createPublicFirestoreRequest } from '../../services/firebaseDataService';
+import { CalendarIcon, CheckIcon, ArrowRightIcon, CloseIcon } from '../common/Icons';
 import './Reservation.css';
 
 interface ReservationProps {
   themes: TableTheme[];
+  phone: string;
+  whatsapp: string;
 }
 
-export const ReservationSection: React.FC<ReservationProps> = ({ themes }) => {
+type ReservationRequest = {
+  fullName: string;
+  phone: string;
+  date: string;
+  time: string;
+  guestsCount: number;
+  tableTheme: string;
+  additionalNotes?: string;
+};
+
+const suggestedThemes = ['Mercedes', 'BMW', 'Porsche', 'Ferrari', 'Lamborghini', 'Range Rover'];
+
+const getThemeImage = (name: string, index: number) => {
+  const normalizedName = name.toLowerCase();
+  if (normalizedName.includes('porsche')) {
+    return 'https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=700&q=80';
+  }
+  if (normalizedName.includes('ferrari')) {
+    return 'https://images.unsplash.com/photo-1592198084033-aade902d1aae?auto=format&fit=crop&w=700&q=80';
+  }
+
+  return `https://images.unsplash.com/${[
+    'photo-1517248135467-4c7edcad34c4',
+    'photo-1514933651103-005eec06c04b',
+    'photo-1514362545857-3bc16c4c7d1b',
+    'photo-1511795409834-ef04bbd61622',
+  ][index % 4]}?auto=format&fit=crop&w=700&q=80`;
+};
+
+export const ReservationSection: React.FC<ReservationProps> = ({ themes, phone: establishmentPhone, whatsapp }) => {
   // Thèmes actifs uniquement
   const availableThemes = themes.filter((t) => t.isAvailable);
+  const reservationCategories: TableTheme[] = themes.length > 0 ? themes : suggestedThemes.map((name) => ({
+    id: name,
+    name,
+    description: 'Nom d’inspiration uniquement. Espace, tarif et disponibilité à confirmer.',
+    isAvailable: true,
+    accentColor: '#D4AF37',
+  }));
 
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
@@ -18,39 +56,54 @@ export const ReservationSection: React.FC<ReservationProps> = ({ themes }) => {
   const [time, setTime] = useState('');
   const [guestsCount, setGuestsCount] = useState(2);
   const [tableTheme, setTableTheme] = useState(
-    availableThemes[0]?.name || 'Ambiance à confirmer'
+    availableThemes[0]?.name || (themes.length > 0 ? 'À préciser' : suggestedThemes[0])
   );
   const [additionalNotes, setAdditionalNotes] = useState('');
 
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [submittedReservation, setSubmittedReservation] = useState<Reservation | null>(null);
+  const [submittedReservation, setSubmittedReservation] = useState<ReservationRequest | null>(null);
+  const [whatsappUrl, setWhatsappUrl] = useState('');
+  const [submitError, setSubmitError] = useState('');
+  const [sending, setSending] = useState(false);
+  const [selectedThemeDetails, setSelectedThemeDetails] = useState<TableTheme | null>(null);
 
   const todayStr = new Date().toISOString().split('T')[0];
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!fullName.trim() || !phone.trim() || !date || !time) return;
 
-    setIsSubmitting(true);
-
-    setTimeout(() => {
-      const created = storageService.saveReservation({
-        fullName: fullName.trim(),
-        phone: phone.trim(),
-        date,
-        time,
-        guestsCount: Number(guestsCount),
-        tableTheme,
-        additionalNotes: additionalNotes.trim() || undefined,
-      });
-
-      setIsSubmitting(false);
-      setSubmittedReservation(created);
-    }, 600);
+    const request: ReservationRequest = {
+      fullName: fullName.trim(),
+      phone: phone.trim(),
+      date,
+      time,
+      guestsCount: Number(guestsCount),
+      tableTheme,
+      additionalNotes: additionalNotes.trim() || undefined,
+    };
+    const message = [
+      'Bonjour, je souhaite demander une réservation au Ferrari Lounge 229.',
+      `Nom : ${request.fullName}`,
+      `Téléphone : ${request.phone}`,
+      `Date et heure : ${request.date} à ${request.time}`,
+      `Nombre de personnes : ${request.guestsCount}`,
+      `Espace souhaité : ${request.tableTheme || 'À préciser'}`,
+      request.additionalNotes ? `Demande particulière : ${request.additionalNotes}` : '',
+      'Merci de confirmer la disponibilité. Je comprends que cette demande n’est pas encore une réservation confirmée.',
+    ].filter(Boolean).join('\n');
+    setWhatsappUrl(`https://wa.me/${whatsapp.replace(/\D/g, '')}?text=${encodeURIComponent(message)}`);
+    setSending(true); setSubmitError('');
+    try {
+      const record = await createPublicFirestoreRequest('reservations', request as unknown as Record<string, unknown>);
+      cachePublicFirestoreRecord('ferrari_lounge_reservations_v2', record);
+      setSubmittedReservation(request);
+    } catch (error) { setSubmitError(error instanceof Error ? error.message : 'Demande non transmise. Réessayez.'); }
+    finally { setSending(false); }
   };
 
   const handleReset = () => {
     setSubmittedReservation(null);
+    setWhatsappUrl('');
     setFullName('');
     setPhone('');
     setDate('');
@@ -76,8 +129,8 @@ export const ReservationSection: React.FC<ReservationProps> = ({ themes }) => {
           </h2>
 
           <p className="section-description mx-auto">
-            Sélectionnez votre date, l'horaire souhaité et choisissez l'ambiance de table qui vous
-            inspire. Notre équipe se chargera de valider votre demande.
+            Préparez votre demande ici, puis transmettez-la par WhatsApp ou téléphone pour vérifier
+            les disponibilités.
           </p>
 
           <div className="gold-divider center" />
@@ -92,33 +145,30 @@ export const ReservationSection: React.FC<ReservationProps> = ({ themes }) => {
                   <CheckIcon size={32} />
                 </div>
 
-                <h3 className="success-heading font-brand">Demande Envoyée avec Succès</h3>
+                <h3 className="success-heading font-brand">Votre demande est prête</h3>
 
                 <p className="success-message">
                   Merci <strong>{submittedReservation.fullName}</strong>. Votre demande de
                   réservation pour <strong>{submittedReservation.guestsCount} personnes</strong> le{' '}
                   <strong>{submittedReservation.date}</strong> à{' '}
-                  <strong>{submittedReservation.time}</strong> a bien été enregistrée.
+                  <strong>{submittedReservation.time}</strong>. Elle n’est pas confirmée tant que l’établissement ne l’a pas validée.
                 </p>
 
                 {/* Important Notice */}
                 <div className="reservation-status-alert">
                   <div className="status-indicator-dot" />
                   <div>
-                    <strong className="status-alert-title">Statut : En attente de confirmation</strong>
+                    <strong className="status-alert-title">À transmettre pour demander confirmation</strong>
                     <p className="status-alert-desc">
-                      Conformément à notre protocole, cette réservation n'est pas confirmée
-                      automatiquement. Notre équipe vous contactera au{' '}
-                      <strong>{submittedReservation.phone}</strong> (par appel ou WhatsApp) pour
-                      valider définitivement la disponibilité de votre table.
+                      Votre demande a été enregistrée dans le tableau de bord. L’établissement doit encore confirmer la disponibilité.
                     </p>
                   </div>
                 </div>
 
                 <div className="ticket-summary card-glass">
                   <div className="ticket-row">
-                    <span className="t-label">N° de Référence :</span>
-                    <span className="t-val font-brand">{submittedReservation.id}</span>
+                    <span className="t-label">Statut :</span>
+                    <span className="t-val font-brand">À envoyer pour validation</span>
                   </div>
                   <div className="ticket-row">
                     <span className="t-label">Thème choisi :</span>
@@ -132,6 +182,19 @@ export const ReservationSection: React.FC<ReservationProps> = ({ themes }) => {
                   )}
                 </div>
 
+                <a
+                  className="btn btn-whatsapp"
+                  href={whatsappUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Envoyer la demande par WhatsApp
+                </a>
+
+                <a className="btn btn-outline-red" href={`tel:${establishmentPhone.replace(/\s+/g, '')}`}>
+                  Appeler directement
+                </a>
+
                 <button
                   type="button"
                   className="btn btn-outline-gold"
@@ -142,6 +205,7 @@ export const ReservationSection: React.FC<ReservationProps> = ({ themes }) => {
               </div>
             ) : (
               <form onSubmit={handleSubmit} className="reservation-form">
+                {submitError && <p className="form-error" role="alert">{submitError}</p>}
                 <div className="form-grid-2">
                   <div className="form-group">
                     <label htmlFor="res-name" className="form-label">
@@ -166,6 +230,8 @@ export const ReservationSection: React.FC<ReservationProps> = ({ themes }) => {
                       id="res-phone"
                       type="tel"
                       required
+                      pattern="[0-9+(). -]{7,}"
+                      title="Saisissez un numéro de téléphone valide."
                       placeholder="Ex: +229 01 42 68 88 37"
                       className="form-input"
                       value={phone}
@@ -194,53 +260,29 @@ export const ReservationSection: React.FC<ReservationProps> = ({ themes }) => {
                     <label htmlFor="res-time" className="form-label">
                       Heure souhaitée <span className="req">*</span>
                     </label>
-                    <select
+                    <input
                       id="res-time"
+                      type="time"
                       required
-                      className="form-select"
+                      className="form-input"
                       value={time}
                       onChange={(e) => setTime(e.target.value)}
-                    >
-                      <option value="">Sélectionner</option>
-                      <optgroup label="Déjeuner">
-                        <option value="12:00">12h00</option>
-                        <option value="12:30">12h30</option>
-                        <option value="13:00">13h00</option>
-                        <option value="13:30">13h30</option>
-                        <option value="14:00">14h00</option>
-                      </optgroup>
-                      <optgroup label="Dîner & Soirée">
-                        <option value="19:00">19h00</option>
-                        <option value="19:30">19h30</option>
-                        <option value="20:00">20h00</option>
-                        <option value="20:30">20h30</option>
-                        <option value="21:00">21h00</option>
-                        <option value="21:30">21h30</option>
-                        <option value="22:00">22h00</option>
-                        <option value="23:00">23h00</option>
-                      </optgroup>
-                    </select>
+                    />
                   </div>
 
                   <div className="form-group">
                     <label htmlFor="res-guests" className="form-label">
                       Nombre de personnes <span className="req">*</span>
                     </label>
-                    <select
+                    <input
                       id="res-guests"
-                      className="form-select"
+                      type="number"
+                      min="1"
+                      required
+                      className="form-input"
                       value={guestsCount}
                       onChange={(e) => setGuestsCount(Number(e.target.value))}
-                    >
-                      <option value={1}>1 personne</option>
-                      <option value={2}>2 personnes</option>
-                      <option value={3}>3 personnes</option>
-                      <option value={4}>4 personnes</option>
-                      <option value={5}>5 personnes</option>
-                      <option value={6}>6 personnes</option>
-                      <option value={8}>8 personnes</option>
-                      <option value={10}>10 personnes et plus</option>
-                    </select>
+                    />
                   </div>
                 </div>
 
@@ -293,25 +335,18 @@ export const ReservationSection: React.FC<ReservationProps> = ({ themes }) => {
                 <div className="reservation-notice-box">
                   <span className="notice-icon">⚠️</span>
                   <p className="notice-text">
-                    <strong>Rappel important :</strong> Votre réservation reste soumise à la
-                    confirmation téléphonique directe de l'établissement. Aucune réservation n'est
-                    considérée comme validée avant confirmation par notre équipe.
+                    <strong>À savoir :</strong> ce formulaire n'envoie pas votre demande. Contactez
+                    l'établissement pour vérifier les disponibilités et confirmer la réservation.
                   </p>
                 </div>
 
                 <button
                   type="submit"
+                  disabled={sending}
                   className="btn btn-red reservation-submit-btn"
-                  disabled={isSubmitting}
                 >
-                  {isSubmitting ? (
-                    <span>Transmission en cours...</span>
-                  ) : (
-                    <>
-                      <span>Envoyer la demande de réservation</span>
-                      <ArrowRightIcon size={16} />
-                    </>
-                  )}
+                  <span>{sending ? 'Envoi en cours…' : 'Envoyer ma demande'}</span>
+                  <ArrowRightIcon size={16} />
                 </button>
               </form>
             )}
@@ -322,26 +357,48 @@ export const ReservationSection: React.FC<ReservationProps> = ({ themes }) => {
             <div className="card-glass ambiances-preview-box">
               <h3 className="ambiances-title font-brand">Nos Espaces & Ambiances</h3>
               <p className="ambiances-sub">
-                Découvrez les univers configurés pour votre accueil à Akpakpa :
+                Choisissez une ambiance indicative. Les espaces, caractéristiques et disponibilités sont à confirmer.
               </p>
 
-              <div className="themes-list">
-                {themes.map((theme) => (
-                  <div key={theme.id} className="theme-item">
-                    <div className="theme-item-head">
-                      <span
-                        className="theme-dot"
-                        style={{ backgroundColor: theme.accentColor || '#E10600' }}
-                      />
-                      <span className="theme-name font-brand">{theme.name}</span>
-                      {theme.isAvailable ? (
-                        <span className="badge-green">Disponible</span>
-                      ) : (
-                        <span className="badge-subtle">Réservé / Indisponible</span>
-                      )}
-                    </div>
-                    <p className="theme-desc">{theme.description}</p>
-                  </div>
+              <div className="reservation-category-grid">
+                {reservationCategories.map((theme, index) => (
+                  <button
+                    type="button"
+                    key={theme.id}
+                    className={`reservation-category-card ${tableTheme === theme.name ? 'selected' : ''}`}
+                    onClick={() => {
+                      setTableTheme(theme.name);
+                      setSelectedThemeDetails(theme);
+                    }}
+                    aria-pressed={tableTheme === theme.name}
+                    disabled={themes.length > 0 && !theme.isAvailable}
+                  >
+                    <img
+                      src={theme.image || getThemeImage(theme.name, index)}
+                      alt="Visuel d’ambiance, l’espace réel est à confirmer"
+                      loading="lazy"
+                      onError={(event) => {
+                        event.currentTarget.onerror = null;
+                        event.currentTarget.src = '/logo-ferrari-lounge.jpeg';
+                      }}
+                    />
+                    <span className="reservation-category-shade" />
+                    <span className="reservation-category-name">{theme.name}</span>
+                    {theme.location && <span className="reservation-category-status">{theme.location}</span>}
+                    <span className="reservation-category-description">{theme.description}</span>
+                    {(theme.price != null || theme.capacity != null) && (
+                      <span className="reservation-category-status">
+                        {theme.capacity != null ? `${theme.capacity} personnes` : ''}
+                        {theme.capacity != null && theme.price != null ? ' · ' : ''}
+                        {theme.price != null ? `${theme.price.toLocaleString('fr-FR')} FCFA` : ''}
+                      </span>
+                    )}
+                    {theme.minimumSpend != null && (
+                      <span className="reservation-category-status">Dépense minimum : {theme.minimumSpend.toLocaleString('fr-FR')} FCFA</span>
+                    )}
+                    <span className="reservation-category-status">{themes.length ? (theme.isAvailable ? 'Disponibilité à confirmer' : 'Indisponible') : 'Catégorie indicative · à confirmer'}</span>
+                    <span className="reservation-category-choose">Choisir cette place</span>
+                  </button>
                 ))}
               </div>
             </div>
@@ -352,13 +409,62 @@ export const ReservationSection: React.FC<ReservationProps> = ({ themes }) => {
                 Pour une table le jour-même ou une demande immédiate, contactez directement notre
                 standard téléphonique.
               </p>
-              <a href="tel:+2290142688837" className="btn btn-outline-red btn-sm">
-                <span>Appeler le +229 01 42 68 88 37</span>
+              <a href={`tel:${establishmentPhone.replace(/\s+/g, '')}`} className="btn btn-outline-red btn-sm">
+                <span>Appeler le restaurant</span>
               </a>
             </div>
           </div>
         </div>
       </div>
+      {selectedThemeDetails && (
+        <div className="reservation-theme-modal-backdrop" onClick={() => setSelectedThemeDetails(null)}>
+          <section
+            className="reservation-theme-modal card-luxury"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="reservation-theme-modal-title"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <button
+              type="button"
+              className="reservation-theme-modal-close"
+              aria-label="Fermer les détails de la salle"
+              onClick={() => setSelectedThemeDetails(null)}
+            >
+              <CloseIcon size={20} />
+            </button>
+            <img
+              className="reservation-theme-modal-image"
+              src={selectedThemeDetails.image || getThemeImage(selectedThemeDetails.name, 0)}
+              alt={selectedThemeDetails.name}
+              onError={(event) => {
+                event.currentTarget.onerror = null;
+                event.currentTarget.src = '/logo-ferrari-lounge.jpeg';
+              }}
+            />
+            <div className="reservation-theme-modal-content">
+              <span className="section-tag">Espace de réservation</span>
+              <h3 id="reservation-theme-modal-title" className="font-brand">{selectedThemeDetails.name}</h3>
+              <p>{selectedThemeDetails.description}</p>
+              <div className="reservation-theme-modal-facts">
+                {selectedThemeDetails.location && (
+                  <div><strong>{selectedThemeDetails.location}</strong><span>Emplacement</span></div>
+                )}
+                {selectedThemeDetails.capacity != null && (
+                  <div><strong>{selectedThemeDetails.capacity} personnes</strong><span>Capacité maximale</span></div>
+                )}
+                {selectedThemeDetails.minimumSpend != null && (
+                  <div><strong>{selectedThemeDetails.minimumSpend.toLocaleString('fr-FR')} FCFA</strong><span>Minimum de consommation</span></div>
+                )}
+              </div>
+              <p className="reservation-theme-modal-note">La disponibilité de la salle sera confirmée par l’établissement après réception de votre demande.</p>
+              <button type="button" className="btn btn-red" onClick={() => setSelectedThemeDetails(null)}>
+                Choisir cette salle pour ma demande
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
     </section>
   );
 };

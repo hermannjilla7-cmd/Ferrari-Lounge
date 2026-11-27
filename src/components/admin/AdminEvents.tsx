@@ -1,10 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import type { EventItem } from '../../types';
 import { storageService } from '../../services/storageService';
+import { AdminImageField } from './AdminImageField';
 import { TrashIcon, PlusIcon, CloseIcon } from '../common/Icons';
 
 export const AdminEvents: React.FC = () => {
-  const [events, setEvents] = useState<EventItem[]>([]);
+  const [events, setEvents] = useState<EventItem[]>(() => storageService.getEvents());
   const [showAdd, setShowAdd] = useState(false);
 
   // Form states
@@ -21,7 +22,6 @@ export const AdminEvents: React.FC = () => {
   };
 
   useEffect(() => {
-    loadData();
     const handleUpdate = () => loadData();
     window.addEventListener('ferrari_data_updated', handleUpdate);
     return () => window.removeEventListener('ferrari_data_updated', handleUpdate);
@@ -250,16 +250,7 @@ export const AdminEvents: React.FC = () => {
                 />
               </div>
 
-              <div className="form-group">
-                <label className="form-label">URL de l'affiche / image</label>
-                <input
-                  type="url"
-                  placeholder="https://..."
-                  className="form-input"
-                  value={image}
-                  onChange={(e) => setImage(e.target.value)}
-                />
-              </div>
+              <AdminImageField label="Affiche ou photo de l’événement" image={image} onChange={setImage} />
 
               <div className="modal-actions mt-4 flex justify-end gap-3">
                 <button

@@ -102,6 +102,16 @@
   transition: transform var(--transition-slow);
 }
 
+.menu-card-image-placeholder {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  color: var(--color-text-muted);
+  background: linear-gradient(135deg, #19191f, #0c0c10);
+  font-size: 0.85rem;
+}
+
 .menu-card:hover .menu-card-img {
   transform: scale(1.06);
 }
@@ -172,6 +182,17 @@
   font-size: 0.88rem;
   color: var(--color-text-muted);
   line-height: 1.6;
+}
+
+.menu-order-button {
+  align-self: flex-start;
+  margin-top: 1.1rem;
+}
+
+.menu-availability {
+  margin-top: 0.6rem;
+  color: var(--color-gold-light);
+  font-size: 0.75rem;
 }
 
 .menu-empty-state {

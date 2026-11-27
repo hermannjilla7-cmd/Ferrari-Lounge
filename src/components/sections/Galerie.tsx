@@ -11,18 +11,24 @@ export const Galerie: React.FC<GalerieProps> = ({ galleryItems }) => {
   const [selectedCat, setSelectedCat] = useState<'all' | GalleryItem['category']>('all');
   const [lightboxImg, setLightboxImg] = useState<GalleryItem | null>(null);
 
-  const categories = [
-    { id: 'all', label: 'Toutes les photos' },
+  const categories: { id: 'all' | GalleryItem['category']; label: string }[] = [
     { id: 'ambiance', label: 'Ambiance & Décor' },
     { id: 'gastronomie', label: 'Cuisine & Cocktails' },
     { id: 'automobile', label: 'Passion Automobile' },
     { id: 'evenements', label: 'Soirées & F1' },
   ];
 
+  const visibleCategories = [
+    { id: 'all' as const, label: 'Toutes les photos' },
+    ...categories.filter((category) => galleryItems.some((item) => item.category === category.id)),
+  ];
+
   const filtered =
     selectedCat === 'all'
       ? galleryItems
       : galleryItems.filter((g) => g.category === selectedCat);
+
+  if (galleryItems.length === 0) return null;
 
   return (
     <section id="galerie" className="section-wrapper galerie-section">
@@ -40,8 +46,7 @@ export const Galerie: React.FC<GalerieProps> = ({ galleryItems }) => {
           </h2>
 
           <p className="section-description mx-auto">
-            Explorez l'atmosphère unique de notre établissement : du raffinement de nos assiettes
-            au caractère racé de notre décor à Akpakpa, Cotonou.
+            Découvrez les photos de l'établissement, de ses plats et de son ambiance à Akpakpa, Cotonou.
           </p>
 
           <div className="gold-divider center" />
@@ -49,12 +54,12 @@ export const Galerie: React.FC<GalerieProps> = ({ galleryItems }) => {
 
         {/* Category Filter Pills */}
         <div className="galerie-nav">
-          {categories.map((cat) => (
+          {visibleCategories.map((cat) => (
             <button
               key={cat.id}
               type="button"
               className={`galerie-filter-btn ${selectedCat === cat.id ? 'active' : ''}`}
-              onClick={() => setSelectedCat(cat.id as any)}
+              onClick={() => setSelectedCat(cat.id)}
             >
               {cat.label}
             </button>
@@ -64,18 +69,20 @@ export const Galerie: React.FC<GalerieProps> = ({ galleryItems }) => {
         {/* Gallery Grid */}
         <div className="galerie-grid">
           {filtered.map((item) => (
-            <div
+            <button
               key={item.id}
+              type="button"
               className="card-luxury galerie-item"
               onClick={() => setLightboxImg(item)}
+              aria-label={`Agrandir la photo : ${item.title}`}
             >
               <img src={item.image} alt={item.title} className="galerie-thumb" loading="lazy" />
               <div className="galerie-overlay">
                 <span className="galerie-zoom-icon">🔍</span>
-                <h4 className="galerie-item-title font-brand">{item.title}</h4>
-                {item.caption && <p className="galerie-item-caption">{item.caption}</p>}
+                <span className="galerie-item-title font-brand">{item.title}</span>
+                {item.caption && <span className="galerie-item-caption">{item.caption}</span>}
               </div>
-            </div>
+            </button>
           ))}
         </div>
 

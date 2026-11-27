@@ -4,7 +4,7 @@ import { storageService } from '../../services/storageService';
 import { TrashIcon } from '../common/Icons';
 
 export const AdminAssistance: React.FC = () => {
-  const [requests, setRequests] = useState<RoadsideAssistanceRequest[]>([]);
+  const [requests, setRequests] = useState<RoadsideAssistanceRequest[]>(() => storageService.getAssistanceRequests());
   const [filter, setFilter] = useState<'all' | 'pending' | 'confirmed' | 'completed' | 'cancelled'>('all');
 
   const loadData = () => {
@@ -12,7 +12,6 @@ export const AdminAssistance: React.FC = () => {
   };
 
   useEffect(() => {
-    loadData();
     const handleUpdate = () => loadData();
     window.addEventListener('ferrari_data_updated', handleUpdate);
     return () => window.removeEventListener('ferrari_data_updated', handleUpdate);

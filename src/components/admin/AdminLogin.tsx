@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { storageService } from '../../services/storageService';
 import type { AdminUser } from '../../types';
 import { ArrowRightIcon } from '../common/Icons';
+import { isFirebaseConfigured } from '../../services/firebaseClient';
+import { signInFirebaseAdmin } from '../../services/firebaseAdminService';
 import './AdminLogin.css';
 
 interface AdminLoginProps {
@@ -10,7 +12,7 @@ interface AdminLoginProps {
 }
 
 export const AdminLogin: React.FC<AdminLoginProps> = ({ onSuccess, onBackToSite }) => {
-  const isConfigured = storageService.hasAdminAccountConfigured();
+  const isConfigured = isFirebaseConfigured || storageService.hasAdminAccountConfigured();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [displayName, setDisplayName] = useState('Direction Ferrari Lounge');
@@ -25,6 +27,13 @@ export const AdminLogin: React.FC<AdminLoginProps> = ({ onSuccess, onBackToSite 
     setIsLoading(true);
 
     try {
+      if (isFirebaseConfigured) {
+        const admin = await signInFirebaseAdmin(username.trim(), password);
+        if (!admin) throw new Error('Ce compte n’a pas les droits administrateur.');
+        onSuccess({ name: admin.displayName, username: admin.email, role: 'admin' });
+        return;
+      }
+
       if (!isConfigured) {
         if (!username.trim() || !password) {
           throw new Error('Veuillez renseigner un identifiant et un mot de passe administrateur.');
@@ -92,16 +101,16 @@ export const AdminLogin: React.FC<AdminLoginProps> = ({ onSuccess, onBackToSite 
 
           <div className="form-group">
             <label htmlFor="adm-user" className="form-label">
-              {isConfigured ? 'Identifiant Administrateur' : 'Choisir un identifiant'}
+              {isFirebaseConfigured ? 'E-mail administrateur' : isConfigured ? 'Identifiant Administrateur' : 'Choisir un identifiant'}
             </label>
             <input
               id="adm-user"
-              type="text"
+              type={isFirebaseConfigured ? 'email' : 'text'}
               required
               className="form-input"
               value={username}
               onChange={(e) => setUsername(e.target.value)}
-              placeholder={isConfigured ? 'ex: direction' : 'Choisissez votre identifiant'}
+              placeholder={isFirebaseConfigured ? 'admin@exemple.com' : isConfigured ? 'ex: direction' : 'Choisissez votre identifiant'}
             />
           </div>
 
@@ -131,7 +140,7 @@ export const AdminLogin: React.FC<AdminLoginProps> = ({ onSuccess, onBackToSite 
 
           <button type="submit" className="btn btn-red admin-submit-btn" disabled={isLoading}>
             {isLoading ? (
-              <span>{isConfigured ? 'Vérification...' : 'Création du compte...'}</span>
+                <span>{isConfigured ? 'Vérification...' : 'Création du compte...'}</span>
             ) : (
               <>
                 <span>{isConfigured ? 'Connexion au Tableau de Bord' : 'Créer le compte administrateur'}</span>

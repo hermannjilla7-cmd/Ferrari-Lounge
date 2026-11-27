@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import type { ServiceItem } from '../../types';
 import { storageService } from '../../services/storageService';
 import { CloseIcon } from '../common/Icons';
+import { AdminImageField } from './AdminImageField';
 
 interface AdminServicesProps {
   services: ServiceItem[];
@@ -181,10 +182,10 @@ export const AdminServices: React.FC<AdminServicesProps> = ({ services }) => {
                     value={category}
                     onChange={(e) => setCategory(e.target.value as ServiceItem['category'])}
                   >
-                    <option value="restaurant">Restauration & Cocktails</option>
-                    <option value="events">Événements & F1</option>
-                    <option value="lounge">Lounge VIP & Privatisation</option>
-                    <option value="automotive">Prestations Mobilité & Auto Craze</option>
+                    <option value="restaurant">Restauration</option>
+                    <option value="location">Location de voitures</option>
+                    <option value="depannage">Dépannage automobile</option>
+                    <option value="appartements">Location d’appartements</option>
                   </select>
                 </div>
               </div>
@@ -199,15 +200,7 @@ export const AdminServices: React.FC<AdminServicesProps> = ({ services }) => {
                 />
               </div>
 
-              <div className="form-group">
-                <label className="form-label">URL de l'image de présentation</label>
-                <input
-                  type="url"
-                  className="form-input"
-                  value={image}
-                  onChange={(e) => setImage(e.target.value)}
-                />
-              </div>
+              <AdminImageField label="Photo du service" image={image} onChange={setImage} />
 
               <div className="form-group">
                 <label className="form-label">Notice ou condition particulière (facultatif)</label>

@@ -11,6 +11,8 @@ interface EvenementsProps {
 export const Evenements: React.FC<EvenementsProps> = ({ events, onReserveForEvent }) => {
   const activeEvents = events.filter((e) => e.isActive);
 
+  if (activeEvents.length === 0) return null;
+
   return (
     <section id="evenements" className="section-wrapper evenements-section">
       <div className="container">

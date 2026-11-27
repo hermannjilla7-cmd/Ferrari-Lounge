@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import type { EstablishmentConfig } from '../../types';
 import { storageService } from '../../services/storageService';
-import { checkDatabaseStatus } from '../../services/supabaseClient';
+import { checkDatabaseStatus } from '../../services/firebaseClient';
 
 interface AdminSettingsProps {
   establishment: EstablishmentConfig;
@@ -37,7 +37,7 @@ export const AdminSettings: React.FC<AdminSettingsProps> = ({ establishment }) =
         <div>
           <h2 className="module-title font-brand">Paramètres de l'Établissement</h2>
           <p className="module-subtitle">
-            Configurez les coordonnées officielles, horaires et l'architecture backend
+            Configurez les coordonnées officielles, horaires et la connexion Firebase
           </p>
         </div>
       </div>
@@ -48,12 +48,12 @@ export const AdminSettings: React.FC<AdminSettingsProps> = ({ establishment }) =
         </div>
       )}
 
-      {/* Backend & Supabase Status Box */}
+      {/* Firebase status and setup guide */}
       <div className="card-luxury backend-status-card">
         <div className="backend-card-head">
           <div className="backend-icon">⚡</div>
           <div>
-            <h3 className="backend-title font-brand">Architecture Base de Données & Supabase</h3>
+            <h3 className="backend-title font-brand">Base de données Firebase</h3>
             <span className="backend-sub">
               Statut actuel : <strong>{dbStatus.provider}</strong>
             </span>
@@ -63,20 +63,23 @@ export const AdminSettings: React.FC<AdminSettingsProps> = ({ establishment }) =
         <p className="backend-desc">{dbStatus.message}</p>
 
         <div className="supabase-guide-box card-glass">
-          <h4 className="supabase-guide-title">Comment connecter votre base PostgreSQL Supabase :</h4>
+          <h4 className="supabase-guide-title">Configuration du projet Firebase :</h4>
           <ol className="supabase-steps">
             <li>
-              Rendez-vous sur <a href="https://supabase.com" target="_blank" rel="noreferrer">supabase.com</a> et créez un projet gratuit.
+              Créez un projet dans la <a href="https://console.firebase.google.com/" target="_blank" rel="noreferrer">console Firebase</a>, puis activez Authentication (e-mail/mot de passe) et Firestore.
             </li>
             <li>
-              Dans le fichier <code>.env.local</code> de votre projet, renseignez :
+              Copiez les paramètres de l’application Web dans <code>.env.local</code> :
               <pre className="env-snippet">
-VITE_SUPABASE_URL="https://votresupabase.supabase.co"
-VITE_SUPABASE_ANON_KEY="votre-cle-api-anon"
+VITE_FIREBASE_API_KEY="…"
+VITE_FIREBASE_AUTH_DOMAIN="…"
+VITE_FIREBASE_PROJECT_ID="…"
+VITE_FIREBASE_MESSAGING_SENDER_ID="…"
+VITE_FIREBASE_APP_ID="…"
               </pre>
             </li>
             <li>
-              Exécutez le script SQL présent dans <code>src/services/supabaseClient.ts</code> pour créer les tables <code>reservations</code>, <code>menu_items</code> et <code>contact_messages</code>.
+              Déployez <code>firestore.rules</code>. Les images sont enregistrées avec une URL ou en base64 dans les documents Firestore (180 Ko maximum par image locale). Créez ensuite le compte administrateur dans Firebase Authentication et son document <code>admins/UID</code> avec <code>role: admin</code>.
             </li>
           </ol>
         </div>

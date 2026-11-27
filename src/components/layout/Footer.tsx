@@ -3,6 +3,11 @@ import type { EstablishmentConfig } from '../../types';
 import { MapPinIcon, PhoneIcon, WhatsappIcon } from '../common/Icons';
 import './Footer.css';
 
+const pagePaths: Record<string, string> = {
+  hero: '/', about: '/a-propos', services: '/services', commander: '/commande',
+  reserver: '/reservation', evenements: '/evenements', galerie: '/galerie', avis: '/avis', contact: '/contact',
+};
+
 interface FooterProps {
   establishment: EstablishmentConfig;
   onNavigate: (sectionId: string) => void;
@@ -53,7 +58,7 @@ export const Footer: React.FC<FooterProps> = ({ establishment, onNavigate, onOpe
             <ul className="footer-links-list">
               <li>
                 <a
-                  href="#hero"
+                  href={pagePaths.hero}
                   onClick={(e) => {
                     e.preventDefault();
                     onNavigate('hero');
@@ -64,7 +69,7 @@ export const Footer: React.FC<FooterProps> = ({ establishment, onNavigate, onOpe
               </li>
               <li>
                 <a
-                  href="#about"
+                  href={pagePaths.about}
                   onClick={(e) => {
                     e.preventDefault();
                     onNavigate('about');
@@ -75,21 +80,10 @@ export const Footer: React.FC<FooterProps> = ({ establishment, onNavigate, onOpe
               </li>
               <li>
                 <a
-                  href="#menu"
+                  href={pagePaths.reserver}
                   onClick={(e) => {
                     e.preventDefault();
-                    onNavigate('menu');
-                  }}
-                >
-                  Menu & Carte
-                </a>
-              </li>
-              <li>
-                <a
-                  href="#reservations"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    onNavigate('reservations');
+                    onNavigate('reserver');
                   }}
                 >
                   Réservations de tables
@@ -97,24 +91,44 @@ export const Footer: React.FC<FooterProps> = ({ establishment, onNavigate, onOpe
               </li>
               <li>
                 <a
-                  href="#services"
+                  href={pagePaths.services}
                   onClick={(e) => {
                     e.preventDefault();
                     onNavigate('services');
                   }}
                 >
-                  Nos services
+                  Découvrir nos services
                 </a>
               </li>
               <li>
                 <a
-                  href="#contact"
+                  href={pagePaths.contact}
                   onClick={(e) => {
                     e.preventDefault();
                     onNavigate('contact');
                   }}
                 >
                   Contact & Localisation
+                </a>
+              </li>
+              <li>
+                <a href={pagePaths.commander} onClick={(e) => { e.preventDefault(); onNavigate('commander'); }}>
+                  Commander
+                </a>
+              </li>
+              <li>
+                <a href={pagePaths.evenements} onClick={(e) => { e.preventDefault(); onNavigate('evenements'); }}>
+                  Événements
+                </a>
+              </li>
+              <li>
+                <a href={pagePaths.galerie} onClick={(e) => { e.preventDefault(); onNavigate('galerie'); }}>
+                  Galerie photos
+                </a>
+              </li>
+              <li>
+                <a href={pagePaths.avis} onClick={(e) => { e.preventDefault(); onNavigate('avis'); }}>
+                  Avis clients
                 </a>
               </li>
             </ul>
@@ -134,17 +148,6 @@ export const Footer: React.FC<FooterProps> = ({ establishment, onNavigate, onOpe
               ))}
             </ul>
 
-            <div className="footer-partner-mini">
-              <span className="partner-mini-label">Partenariat :</span>
-              <img
-                src={establishment.partnerLogos.autoCraze}
-                alt="Auto Craze 229"
-                className="f-partner-badge"
-                onError={(e) => {
-                  (e.target as HTMLElement).style.display = 'none';
-                }}
-              />
-            </div>
           </div>
 
           {/* Col 4: Contact & Admin */}
@@ -180,14 +183,10 @@ export const Footer: React.FC<FooterProps> = ({ establishment, onNavigate, onOpe
                 <span>Haut de page</span>
                 <span className="top-arrow">↑</span>
               </button>
-
-              <button
-                type="button"
-                className="footer-admin-btn"
-                onClick={onOpenAdmin}
-              >
-                Administration FerrariLounge →
+              <button type="button" className="footer-admin-link" onClick={onOpenAdmin}>
+                Accès équipe
               </button>
+
             </div>
           </div>
         </div>
@@ -199,8 +198,6 @@ export const Footer: React.FC<FooterProps> = ({ establishment, onNavigate, onOpe
             Tous droits réservés. {establishment.city}, {establishment.country}.
           </div>
           <div className="footer-bottom-links">
-            <span>Café - Resto - Lounge</span>
-            <span className="sep">•</span>
             <span>{establishment.slogan}</span>
           </div>
         </div>

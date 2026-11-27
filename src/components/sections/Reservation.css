@@ -253,6 +253,206 @@
   gap: 0.65rem;
 }
 
+.reservation-category-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.8rem;
+  margin-top: 1.25rem;
+}
+
+.reservation-category-card {
+  position: relative;
+  display: flex;
+  min-height: 150px;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: flex-start;
+  overflow: hidden;
+  padding: 0.9rem;
+  text-align: left;
+  color: #fff;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: #17171c;
+  isolation: isolate;
+  cursor: pointer;
+}
+
+.reservation-category-card img,
+.reservation-category-shade {
+  position: absolute;
+  z-index: -2;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.reservation-category-card img {
+  object-fit: cover;
+}
+
+.reservation-category-shade {
+  z-index: -1;
+  background: linear-gradient(0deg, rgba(4, 4, 6, 0.96), rgba(4, 4, 6, 0.12));
+}
+
+.reservation-category-name {
+  font-weight: 800;
+  font-size: 1rem;
+  letter-spacing: 0.04em;
+}
+
+.reservation-category-description,
+.reservation-category-status {
+  font-size: 0.72rem;
+  line-height: 1.35;
+  color: rgba(255, 255, 255, 0.78);
+}
+
+.reservation-category-status {
+  margin-top: 0.35rem;
+  color: var(--color-gold-light);
+}
+
+.reservation-category-choose {
+  margin-top: 0.45rem;
+  padding-top: 0.35rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.25);
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.reservation-category-card.selected {
+  border-color: var(--color-gold-primary);
+  box-shadow: inset 0 0 0 1px var(--color-gold-primary);
+}
+
+.reservation-category-card:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+.reservation-theme-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: grid;
+  place-items: center;
+  padding: 1.25rem;
+  background: rgba(0, 0, 0, 0.82);
+  backdrop-filter: blur(8px);
+}
+
+.reservation-theme-modal {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(280px, 0.9fr);
+  width: min(920px, 100%);
+  max-height: min(90vh, 760px);
+  overflow: auto;
+  padding: 0;
+  background: #121218;
+  border: 1px solid rgba(212, 175, 55, 0.38);
+}
+
+.reservation-theme-modal-close {
+  position: absolute;
+  z-index: 1;
+  top: 0.85rem;
+  right: 0.85rem;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.7);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.reservation-theme-modal-image {
+  width: 100%;
+  height: 100%;
+  min-height: 420px;
+  object-fit: cover;
+  background: #09090d;
+}
+
+.reservation-theme-modal-content {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 1rem;
+  padding: 2.25rem;
+}
+
+.reservation-theme-modal-content h3 {
+  margin: 0;
+  color: var(--color-text-primary);
+  font-size: clamp(1.5rem, 3vw, 2.2rem);
+}
+
+.reservation-theme-modal-content p {
+  margin: 0;
+  color: var(--color-text-secondary);
+  line-height: 1.6;
+}
+
+.reservation-theme-modal-facts {
+  display: grid;
+  width: 100%;
+  gap: 0.75rem;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+}
+
+.reservation-theme-modal-facts div {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  padding: 0.9rem;
+  background: rgba(212, 175, 55, 0.08);
+  border: 1px solid rgba(212, 175, 55, 0.22);
+  border-radius: var(--radius-sm);
+}
+
+.reservation-theme-modal-facts strong {
+  color: var(--color-gold-primary);
+}
+
+.reservation-theme-modal-facts span,
+.reservation-theme-modal-note {
+  font-size: 0.82rem;
+}
+
+.reservation-theme-modal-content .btn {
+  width: 100%;
+  justify-content: center;
+}
+
+@media (max-width: 640px) {
+  .reservation-theme-modal {
+    grid-template-columns: 1fr;
+  }
+
+  .reservation-theme-modal-image {
+    min-height: 230px;
+    max-height: 36vh;
+  }
+
+  .reservation-theme-modal-content {
+    padding: 1.4rem;
+  }
+}
+
+@media (max-width: 640px) {
+  .reservation-category-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 .direct-call-title {
   font-size: 1.05rem;
   color: var(--color-text-primary);

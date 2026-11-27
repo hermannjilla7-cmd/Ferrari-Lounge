@@ -2,11 +2,151 @@
    ABOUT SECTION STYLES — FERRARI LOUNGE 229 BY AUTO CRAZE 229
    ========================================================================== */
 .about-section {
-  background: #09090D;
+  background: radial-gradient(ellipse at 50% 42%, rgba(225, 6, 0, .055), transparent 58%), #09090D;
   position: relative;
   overflow: hidden;
   border-top: 1px solid var(--border-subtle);
   border-bottom: 1px solid var(--border-subtle);
+}
+
+.history-heading {
+  margin: 0 auto 3.5rem;
+  text-align: center;
+}
+
+.history-heading .section-title { margin-bottom: 0; }
+
+.history-timeline {
+  position: relative;
+  display: grid;
+  gap: 2rem;
+  max-width: 1060px;
+  margin: 0 auto;
+}
+
+.history-timeline::before {
+  position: absolute;
+  top: 1rem;
+  bottom: 1rem;
+  left: 50%;
+  width: 2px;
+  content: '';
+  background: linear-gradient(180deg, transparent, rgba(211, 172, 96, .8) 10%, rgba(225, 6, 0, .75) 90%, transparent);
+  transform: translateX(-50%);
+}
+
+.history-step {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 76px minmax(0, 1fr);
+  align-items: center;
+}
+
+.history-card {
+  grid-row: 1;
+  padding: clamp(1.4rem, 3vw, 2rem);
+  border: 1px solid rgba(211, 172, 96, .2);
+  border-radius: var(--radius-md);
+  background: linear-gradient(145deg, rgba(23, 22, 25, .96), rgba(12, 12, 15, .96));
+  box-shadow: 0 16px 38px rgba(0, 0, 0, .2);
+}
+
+.history-step-left .history-card { grid-column: 1; }
+.history-step-right .history-card { grid-column: 3; }
+
+.history-marker {
+  z-index: 1;
+  grid-column: 2;
+  grid-row: 1;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  justify-self: center;
+  border: 1px solid var(--color-gold-light);
+  border-radius: 50%;
+  color: var(--color-gold-light);
+  background: #101014;
+  box-shadow: 0 0 22px rgba(211, 172, 96, .14);
+  font-size: .75rem;
+  font-weight: 800;
+  letter-spacing: .08em;
+}
+
+.history-era {
+  color: var(--color-red-light);
+  font-size: .72rem;
+  font-weight: 700;
+  letter-spacing: .15em;
+  text-transform: uppercase;
+}
+
+.history-card h3 {
+  margin: .45rem 0 .75rem;
+  color: var(--color-text-primary);
+  font-family: var(--font-brand);
+  font-size: clamp(1.25rem, 2vw, 1.65rem);
+}
+
+.history-card p {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: .94rem;
+  line-height: 1.75;
+}
+
+.history-card strong { color: var(--color-gold-light); }
+
+.history-card img {
+  display: block;
+  width: min(100%, 260px);
+  height: 110px;
+  margin-top: 1.35rem;
+  border-radius: var(--radius-sm);
+  background: #fff;
+  object-fit: contain;
+  padding: .6rem;
+}
+
+.history-vibe {
+  display: inline-flex;
+  margin-top: 1.35rem;
+  padding: .55rem .85rem;
+  border: 1px solid rgba(211, 172, 96, .3);
+  border-radius: var(--radius-pill);
+  color: var(--color-gold-light);
+  background: rgba(211, 172, 96, .08);
+  font-size: .8rem;
+  font-weight: 700;
+  letter-spacing: .06em;
+}
+
+@media (max-width: 700px) {
+  .history-heading { margin-bottom: 2.25rem; }
+
+  .history-timeline {
+    gap: 1.25rem;
+  }
+
+  .history-timeline::before {
+    left: 17px;
+  }
+
+  .history-step {
+    grid-template-columns: 34px minmax(0, 1fr);
+  }
+
+  .history-step-left .history-card,
+  .history-step-right .history-card {
+    grid-column: 2;
+  }
+
+  .history-marker {
+    grid-column: 1;
+    width: 34px;
+    height: 34px;
+    font-size: .65rem;
+  }
 }
 
 .about-glow-bg {
@@ -87,7 +227,8 @@
 }
 
 .about-content {
-  max-width: 520px;
+  max-width: 760px;
+  margin-inline: auto;
 }
 
 .about-lead {

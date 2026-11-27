@@ -1,21 +1,43 @@
 import React, { useState, useEffect } from 'react';
 import type { EstablishmentConfig } from '../../types';
 import { MenuIcon, CloseIcon, ArrowRightIcon, PhoneIcon } from '../common/Icons';
+import { isFirebaseConfigured, loadFirebaseServices } from '../../services/firebaseClient';
+import { signOutCustomer } from '../../services/firebaseCustomerService';
 import './Navbar.css';
 
 interface NavbarProps {
   establishment: EstablishmentConfig;
-  onNavigate: (sectionId: string) => void;
-  onOpenAdmin: () => void;
+  activePage: string;
+  showAdminLink: boolean;
+  onNavigate: (page: string) => void;
+  onOpenCustomerAccount: () => void;
 }
 
-export const Navbar: React.FC<NavbarProps> = ({
-  establishment,
-  onNavigate,
-  onOpenAdmin,
-}) => {
+const pagePaths: Record<string, string> = {
+  hero: '/', about: '/a-propos', services: '/services', commander: '/commande',
+  reserver: '/reservation', evenements: '/evenements', galerie: '/galerie', avis: '/avis', contact: '/contact',
+};
+
+export const Navbar: React.FC<NavbarProps> = ({ establishment, activePage, showAdminLink, onNavigate, onOpenCustomerAccount }) => {
   const [isScrolled, setIsScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [isUserAuthenticated, setIsUserAuthenticated] = useState(false);
+  const [accountActionError, setAccountActionError] = useState('');
+
+  useEffect(() => {
+    if (!isFirebaseConfigured) return;
+    let active = true;
+    let unsubscribe: (() => void) | undefined;
+    void loadFirebaseServices().then(async (services) => {
+      if (!services || !active) return;
+      const { onAuthStateChanged } = await import('firebase/auth');
+      if (!active) return;
+      unsubscribe = onAuthStateChanged(services.auth, (user) => setIsUserAuthenticated(Boolean(user)));
+    }).catch((error: unknown) => {
+      console.error('Firebase authentication state could not be loaded:', error);
+    });
+    return () => { active = false; unsubscribe?.(); };
+  }, []);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -46,18 +68,13 @@ export const Navbar: React.FC<NavbarProps> = ({
     };
   }, [mobileMenuOpen]);
 
-  // Exactement les 9 liens requis dans l'ordre strict imposé :
-  // 1. Accueil, 2. Menu, 3. Livraison, 4. Plat du Jour, 5. Réserver, 6. Événements, 7. Galerie, 8. Avis, 9. Contact
   const navLinks = [
     { label: 'Accueil', id: 'hero' },
-    { label: 'Menu', id: 'menu' },
-    { label: 'Livraison', id: 'livraison' },
-    { label: 'Plat du Jour', id: 'plat-du-jour' },
-    { label: 'Réserver', id: 'reserver' },
-    { label: 'Événements', id: 'evenements' },
-    { label: 'Galerie', id: 'galerie' },
+    { label: 'À propos', id: 'about' },
+    { label: 'Découvrir nos services', id: 'services' },
+    { label: 'Réserver une place', id: 'reserver' },
     { label: 'Avis', id: 'avis' },
-    { label: 'Contact', id: 'contact' },
+    { label: 'Infos / Contact', id: 'contact' },
   ];
 
   const handleLinkClick = (id: string) => {
@@ -65,12 +82,24 @@ export const Navbar: React.FC<NavbarProps> = ({
     onNavigate(id);
   };
 
+  const handleCustomerAccountClick = () => {
+    setMobileMenuOpen(false);
+    if (!isUserAuthenticated) {
+      onOpenCustomerAccount();
+      return;
+    }
+    setAccountActionError('');
+    void signOutCustomer().catch((error: unknown) => {
+      setAccountActionError(error instanceof Error ? error.message : 'La déconnexion a échoué.');
+    });
+  };
+
   return (
     <header className={`site-header ${isScrolled ? 'scrolled' : ''}`}>
       <div className="container header-container">
-        {/* Brand Link avec logo officiel Ferrari Lounge */}
+        {/* Lien vers l'accueil */}
         <a
-          href="#hero"
+          href="/"
           className="brand-link"
           onClick={(e) => {
             e.preventDefault();
@@ -93,14 +122,24 @@ export const Navbar: React.FC<NavbarProps> = ({
           </div>
         </a>
 
+        {showAdminLink && (
+          <a
+            href="/admin"
+            className="header-admin-link"
+            onClick={() => setMobileMenuOpen(false)}
+          >
+            Admin
+          </a>
+        )}
+
         {/* Desktop Navigation */}
         <nav className="desktop-nav" aria-label="Navigation principale">
           <ul className="nav-list">
             {navLinks.map((link) => (
               <li key={link.id}>
                 <a
-                  href={`#${link.id}`}
-                  className="nav-link"
+                  href={pagePaths[link.id]}
+                  className={`nav-link ${activePage === link.id ? 'active' : ''}`}
                   onClick={(e) => {
                     e.preventDefault();
                     handleLinkClick(link.id);
@@ -115,35 +154,12 @@ export const Navbar: React.FC<NavbarProps> = ({
 
         {/* Header Right Actions */}
         <div className="header-actions">
-          <a
-            href={`tel:${establishment.phone.replace(/\s+/g, '')}`}
-            className="header-phone-link"
-            title={`Appeler : ${establishment.phone}`}
-          >
-            <PhoneIcon size={16} />
-            <span className="phone-text">{establishment.phone}</span>
-          </a>
-
-          <button
-            type="button"
-            className="btn btn-red btn-sm header-cta"
-            onClick={() => handleLinkClick('reserver')}
-          >
-            <span>Réserver</span>
-            <ArrowRightIcon size={14} />
+          <button type="button" className="header-order-button" onClick={() => handleLinkClick('commander')}>
+            Commander
           </button>
-
-          {/* Discreet Admin Portal Button */}
-          <button
-            type="button"
-            className="admin-portal-pill"
-            onClick={onOpenAdmin}
-            title="Accès Administration FerrariLounge"
-          >
-            <span className="admin-pill-dot" />
-            <span>Admin</span>
+          <button type="button" className="customer-account-nav-button" onClick={handleCustomerAccountClick}>
+            {isUserAuthenticated ? 'Déconnexion' : 'Connexion'}
           </button>
-
           {/* Mobile Menu Trigger */}
           <button
             type="button"
@@ -199,11 +215,19 @@ export const Navbar: React.FC<NavbarProps> = ({
 
           <nav className="mobile-nav" aria-label="Menu mobile">
             <ul className="mobile-nav-list">
+              {showAdminLink && (
+                <li>
+                  <a href="/admin" className="mobile-nav-link mobile-admin-link" onClick={() => setMobileMenuOpen(false)}>
+                    <span>Admin</span>
+                    <ArrowRightIcon size={16} className="link-arrow" />
+                  </a>
+                </li>
+              )}
               {navLinks.map((link) => (
                 <li key={link.id}>
                   <a
-                    href={`#${link.id}`}
-                    className="mobile-nav-link"
+                    href={pagePaths[link.id]}
+                    className={`mobile-nav-link ${activePage === link.id ? 'active' : ''}`}
                     onClick={(e) => {
                       e.preventDefault();
                       handleLinkClick(link.id);
@@ -218,12 +242,20 @@ export const Navbar: React.FC<NavbarProps> = ({
           </nav>
 
           <div className="drawer-footer">
+            <button type="button" className="btn btn-red drawer-cta" onClick={() => handleLinkClick('commander')}>
+              Commander
+              <ArrowRightIcon size={16} />
+            </button>
+            <button type="button" className="customer-account-nav-button drawer-account-button" onClick={handleCustomerAccountClick}>
+              {isUserAuthenticated ? 'Déconnexion' : 'Connexion'}
+            </button>
+            {accountActionError && <p className="nav-account-error" role="alert">{accountActionError}</p>}
             <button
               type="button"
               className="btn btn-red drawer-cta"
               onClick={() => handleLinkClick('reserver')}
             >
-              <span>Réserver une table</span>
+              <span>Réserver une place</span>
               <ArrowRightIcon size={16} />
             </button>
 
@@ -235,16 +267,6 @@ export const Navbar: React.FC<NavbarProps> = ({
               <span>{establishment.phone}</span>
             </a>
 
-            <button
-              type="button"
-              className="drawer-admin-link"
-              onClick={() => {
-                setMobileMenuOpen(false);
-                onOpenAdmin();
-              }}
-            >
-              Accéder à l'Administration FerrariLounge →
-            </button>
           </div>
         </div>
       </div>

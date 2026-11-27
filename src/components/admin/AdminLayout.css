@@ -255,6 +255,21 @@
   color: var(--color-text-muted);
 }
 
+.rental-header-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+@media (max-width: 760px) {
+  .rental-header-actions {
+    width: 100%;
+    justify-content: flex-start;
+  }
+}
+
 /* Status Strip */
 .admin-status-strip {
   display: flex;

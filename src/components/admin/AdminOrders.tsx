@@ -2,9 +2,10 @@ import React, { useState, useEffect } from 'react';
 import type { DeliveryOrder, RequestStatus } from '../../types';
 import { storageService } from '../../services/storageService';
 import { TrashIcon } from '../common/Icons';
+import './AdminOrders.css';
 
 export const AdminOrders: React.FC = () => {
-  const [orders, setOrders] = useState<DeliveryOrder[]>([]);
+  const [orders, setOrders] = useState<DeliveryOrder[]>(() => storageService.getOrders());
   const [filter, setFilter] = useState<'all' | 'pending' | 'in_delivery' | 'delivered' | 'cancelled'>('all');
 
   const loadOrders = () => {
@@ -12,7 +13,6 @@ export const AdminOrders: React.FC = () => {
   };
 
   useEffect(() => {
-    loadOrders();
     const handleUpdate = () => loadOrders();
     window.addEventListener('ferrari_data_updated', handleUpdate);
     return () => window.removeEventListener('ferrari_data_updated', handleUpdate);
@@ -35,6 +35,12 @@ export const AdminOrders: React.FC = () => {
 
   const filteredOrders =
     filter === 'all' ? orders : orders.filter((o) => o.status === filter);
+
+  const ordersByCustomer = orders.reduce<Record<string, number>>((counts, order) => {
+    const key = order.customerUid || order.customerEmail?.trim().toLowerCase();
+    if (key) counts[key] = (counts[key] || 0) + 1;
+    return counts;
+  }, {});
 
   const getStatusBadge = (status: DeliveryOrder['status']) => {
     switch (status) {
@@ -133,6 +139,8 @@ export const AdminOrders: React.FC = () => {
                   </td>
                   <td>
                     <strong>{ord.customerName}</strong>
+                    {ord.customerEmail && <a href={`mailto:${ord.customerEmail}`} className="table-email-link">{ord.customerEmail}</a>}
+                    {(ord.customerUid || ord.customerEmail) && <small className="date-sub">{ordersByCustomer[ord.customerUid || ord.customerEmail!.trim().toLowerCase()]} commande(s) associée(s)</small>}
                     <a href={`tel:${ord.phone}`} className="table-phone-link">
                       {ord.phone}
                     </a>

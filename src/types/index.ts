@@ -31,7 +31,7 @@ export interface ServiceItem {
   shortDescription: string;
   fullDescription: string;
   image: string;
-  category: 'restaurant' | 'events' | 'lounge' | 'automotive';
+  category: 'restaurant' | 'location' | 'depannage' | 'appartements';
   notice?: string;
   isActive: boolean;
   highlights: string[];
@@ -65,6 +65,8 @@ export interface OrderItem {
 export interface DeliveryOrder {
   id: string;
   customerName: string;
+  customerUid?: string;
+  customerEmail?: string;
   phone: string;
   deliveryAddress: string;
   items: OrderItem[];
@@ -104,8 +106,13 @@ export interface TableTheme {
   id: string;
   name: string;
   description: string;
+  location?: string;
   isAvailable: boolean;
   accentColor?: string;
+  image?: string;
+  price?: number | null;
+  minimumSpend?: number | null;
+  capacity?: number | null;
 }
 
 export interface Vehicle {
@@ -121,10 +128,39 @@ export interface Vehicle {
   statusNotice?: string;
 }
 
+export interface ApartmentListing {
+  id: string;
+  name: string;
+  location: string;
+  description: string;
+  bedrooms: number;
+  amenities: string[];
+  rentalPrice: number | null;
+  images: string[];
+  isAvailable: boolean;
+  statusNotice?: string;
+}
+
+export interface ApartmentRequest {
+  id: string;
+  fullName: string;
+  phone: string;
+  apartmentId?: string;
+  apartmentName?: string;
+  startDate: string;
+  endDate: string;
+  guestsCount: number;
+  message?: string;
+  status: RequestStatus;
+  internalNote?: string;
+  createdAt: string;
+}
+
 export interface CarRentalRequest {
   id: string;
   fullName: string;
   phone: string;
+  customerEmail?: string;
   vehicleName?: string;
   startDate: string;
   endDate: string;

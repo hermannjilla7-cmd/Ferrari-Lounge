@@ -1,6 +1,6 @@
 import React from 'react';
 import type { AdminDashboardStats, Reservation, ContactMessage } from '../../types';
-import { checkDatabaseStatus } from '../../services/supabaseClient';
+import { checkDatabaseStatus } from '../../services/firebaseClient';
 import {
   CalendarIcon,
   ClockIcon,
@@ -44,7 +44,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           className="btn btn-outline-gold btn-sm"
           onClick={() => onNavigateTab('settings')}
         >
-          Configurer Supabase / Paramètres →
+          Configurer Firebase / Paramètres →
         </button>
       </div>
 

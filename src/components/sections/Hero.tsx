@@ -48,7 +48,7 @@ export const Hero: React.FC<HeroProps> = ({ establishment, onDiscover, onReserve
 
             {/* Main Brand Title */}
             <h1 className="hero-title">
-              <span className="hero-brand-name">Ferrari <span className="heading-red">Lounge</span></span>
+              <span className="hero-brand-name">Ferrari <span className="heading-red">Lounge 229</span></span>
               <span className="hero-slogan-highlight">{establishment.slogan}</span>
             </h1>
 
@@ -66,7 +66,7 @@ export const Hero: React.FC<HeroProps> = ({ establishment, onDiscover, onReserve
                 onClick={onReserve}
               >
                 <CalendarIcon size={18} />
-                <span>Réserver une table</span>
+                <span>Réserver une place</span>
               </button>
 
               <button
@@ -74,7 +74,7 @@ export const Hero: React.FC<HeroProps> = ({ establishment, onDiscover, onReserve
                 className="btn btn-outline-gold hero-btn"
                 onClick={onDiscover}
               >
-                <span>Découvrir l'univers</span>
+                <span>Découvrir nos services</span>
                 <ArrowRightIcon size={18} />
               </button>
             </div>
@@ -122,21 +122,6 @@ export const Hero: React.FC<HeroProps> = ({ establishment, onDiscover, onReserve
                 </div>
               </div>
 
-              {/* Floating Badge 2: Partner */}
-              <div className="floating-card floating-card-bottom card-glass">
-                <img
-                  src="/logo-auto-craze.jpeg"
-                  alt="Auto Craze 229"
-                  className="partner-floating-logo"
-                  onError={(e) => {
-                    (e.target as HTMLElement).style.display = 'none';
-                  }}
-                />
-                <div>
-                  <div className="floating-label font-brand">by Auto Craze 229</div>
-                  <div className="floating-sub">Signature Motorsport</div>
-                </div>
-              </div>
             </div>
           </div>
         </div>

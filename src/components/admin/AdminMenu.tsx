@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import type { MenuItem, MenuCategory } from '../../types';
 import { storageService } from '../../services/storageService';
 import { CloseIcon } from '../common/Icons';
+import { AdminImageField } from './AdminImageField';
 
 interface AdminMenuProps {
   menuItems: MenuItem[];
@@ -244,17 +245,8 @@ export const AdminMenu: React.FC<AdminMenuProps> = ({ menuItems }) => {
                 />
               </div>
 
-              <div className="form-grid-2">
-                <div className="form-group">
-                  <label className="form-label">URL de la photo</label>
-                  <input
-                    type="url"
-                    placeholder="https://..."
-                    className="form-input"
-                    value={image}
-                    onChange={(e) => setImage(e.target.value)}
-                  />
-                </div>
+                <div className="form-grid-2">
+                <AdminImageField label="Photo du plat" image={image} onChange={setImage} />
 
                 <div className="form-group">
                   <label className="form-label">Badge promotionnel (facultatif)</label>

@@ -15,7 +15,7 @@ export const AdminDailySpecial: React.FC = () => {
     return () => window.removeEventListener('ferrari_data_updated', handleUpdate);
   }, []);
 
-  const handleChange = (field: keyof DailySpecial, value: any) => {
+  const handleChange = <K extends keyof DailySpecial>(field: K, value: DailySpecial[K]) => {
     setSpecial((prev) => ({ ...prev, [field]: value }));
   };
 

@@ -2,11 +2,12 @@ import React, { useState, useEffect } from 'react';
 import type { CarRentalRequest, Vehicle, RequestStatus } from '../../types';
 import { storageService } from '../../services/storageService';
 import { TrashIcon, PlusIcon, CloseIcon } from '../common/Icons';
+import { AdminImageField } from './AdminImageField';
 
 export const AdminRental: React.FC = () => {
   const [activeSubTab, setActiveSubTab] = useState<'requests' | 'vehicles'>('requests');
-  const [requests, setRequests] = useState<CarRentalRequest[]>([]);
-  const [vehicles, setVehicles] = useState<Vehicle[]>([]);
+  const [requests, setRequests] = useState<CarRentalRequest[]>(() => storageService.getRentalRequests());
+  const [vehicles, setVehicles] = useState<Vehicle[]>(() => storageService.getVehicles());
 
   // Modal ajout véhicule
   const [showAddVehicle, setShowAddVehicle] = useState(false);
@@ -23,7 +24,6 @@ export const AdminRental: React.FC = () => {
   };
 
   useEffect(() => {
-    loadData();
     const handleUpdate = () => loadData();
     window.addEventListener('ferrari_data_updated', handleUpdate);
     return () => window.removeEventListener('ferrari_data_updated', handleUpdate);
@@ -63,6 +63,17 @@ export const AdminRental: React.FC = () => {
     }
   };
 
+  const openAddVehicle = () => {
+    setVehName('');
+    setVehBrand('');
+    setVehCategory('Berline de luxe');
+    setVehDailyRate(50000);
+    setVehDescription('');
+    setVehImage('');
+    setActiveSubTab('vehicles');
+    setShowAddVehicle(true);
+  };
+
   const handleAddVehicleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!vehName.trim() || !vehBrand.trim()) return;
@@ -96,20 +107,26 @@ export const AdminRental: React.FC = () => {
           </p>
         </div>
 
-        <div className="filter-pills">
-          <button
-            type="button"
-            className={`filter-pill ${activeSubTab === 'requests' ? 'active' : ''}`}
-            onClick={() => setActiveSubTab('requests')}
-          >
-            Demandes reçues ({requests.length})
-          </button>
-          <button
-            type="button"
-            className={`filter-pill ${activeSubTab === 'vehicles' ? 'active' : ''}`}
-            onClick={() => setActiveSubTab('vehicles')}
-          >
-            Catalogue Véhicules ({vehicles.length})
+        <div className="rental-header-actions">
+          <div className="filter-pills">
+            <button
+              type="button"
+              className={`filter-pill ${activeSubTab === 'requests' ? 'active' : ''}`}
+              onClick={() => setActiveSubTab('requests')}
+            >
+              Demandes reçues ({requests.length})
+            </button>
+            <button
+              type="button"
+              className={`filter-pill ${activeSubTab === 'vehicles' ? 'active' : ''}`}
+              onClick={() => setActiveSubTab('vehicles')}
+            >
+              Catalogue Véhicules ({vehicles.length})
+            </button>
+          </div>
+          <button type="button" className="btn btn-red btn-sm" onClick={openAddVehicle}>
+            <PlusIcon size={16} />
+            <span>Ajouter une voiture disponible</span>
           </button>
         </div>
       </div>
@@ -152,6 +169,7 @@ export const AdminRental: React.FC = () => {
                       </td>
                       <td>
                         <strong>{req.fullName}</strong>
+                        {req.customerEmail && <a href={`mailto:${req.customerEmail}`} className="table-email-link">{req.customerEmail}</a>}
                         <a href={`tel:${req.phone}`} className="table-phone-link">
                           {req.phone}
                         </a>
@@ -230,7 +248,7 @@ export const AdminRental: React.FC = () => {
             <button
               type="button"
               className="btn btn-red btn-sm"
-              onClick={() => setShowAddVehicle(true)}
+              onClick={openAddVehicle}
             >
               <PlusIcon size={16} />
               <span>Ajouter un véhicule</span>
@@ -247,7 +265,7 @@ export const AdminRental: React.FC = () => {
               <button
                 type="button"
                 className="btn btn-outline-gold btn-sm mt-3"
-                onClick={() => setShowAddVehicle(true)}
+                onClick={openAddVehicle}
               >
                 + Enregistrer le premier véhicule
               </button>
@@ -381,16 +399,7 @@ export const AdminRental: React.FC = () => {
                     />
                   </div>
 
-                  <div className="form-group">
-                    <label className="form-label">URL de la photo</label>
-                    <input
-                      type="url"
-                      placeholder="https://images.unsplash.com/..."
-                      className="form-input"
-                      value={vehImage}
-                      onChange={(e) => setVehImage(e.target.value)}
-                    />
-                  </div>
+                  <AdminImageField label="Photo du véhicule" image={vehImage} onChange={setVehImage} />
 
                   <div className="modal-actions mt-4 flex justify-end gap-3">
                     <button

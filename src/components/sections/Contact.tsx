@@ -1,13 +1,11 @@
 import React, { useState } from 'react';
 import type { EstablishmentConfig } from '../../types';
-import { storageService } from '../../services/storageService';
+import { cachePublicFirestoreRecord, createPublicFirestoreRequest } from '../../services/firebaseDataService';
 import {
   PhoneIcon,
   WhatsappIcon,
   MapPinIcon,
   ClockIcon,
-  CheckIcon,
-  ArrowRightIcon,
 } from '../common/Icons';
 import './Contact.css';
 
@@ -18,27 +16,41 @@ interface ContactProps {
 export const Contact: React.FC<ContactProps> = ({ establishment }) => {
   const [fullName, setFullName] = useState('');
   const [phoneOrEmail, setPhoneOrEmail] = useState('');
+  const [contactError, setContactError] = useState('');
   const [subject, setSubject] = useState('Renseignement général');
   const [message, setMessage] = useState('');
 
-  const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [whatsappUrl, setWhatsappUrl] = useState('');
+  const [sendError, setSendError] = useState('');
+  const [sending, setSending] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!fullName.trim() || !phoneOrEmail.trim() || !message.trim()) return;
 
-    setIsSubmitting(true);
-    setTimeout(() => {
-      storageService.saveMessage({
-        fullName: fullName.trim(),
-        phoneOrEmail: phoneOrEmail.trim(),
-        subject,
-        message: message.trim(),
-      });
-      setIsSubmitting(false);
+    const isValidEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(phoneOrEmail.trim());
+    const isValidPhone = /^[0-9+(). -]{7,}$/.test(phoneOrEmail.trim());
+    if (!isValidEmail && !isValidPhone) {
+      setContactError('Saisissez un numéro de téléphone ou une adresse e-mail valide.');
+      return;
+    }
+    setContactError('');
+
+    const text = [
+      `Bonjour, je suis ${fullName.trim()}.`,
+      `Sujet : ${subject}.`,
+      message.trim(),
+      `Vous pouvez me joindre au ${phoneOrEmail.trim()}.`,
+    ].join('\n');
+    setWhatsappUrl(`https://wa.me/${cleanWhatsapp}?text=${encodeURIComponent(text)}`);
+    setSending(true); setSendError('');
+    try {
+      const record = await createPublicFirestoreRequest('messages', { fullName: fullName.trim(), phoneOrEmail: phoneOrEmail.trim(), subject, message: message.trim(), isTreated: false });
+      cachePublicFirestoreRecord('ferrari_lounge_messages_v2', record);
       setSubmitted(true);
-    }, 600);
+    } catch (error) { setSendError(error instanceof Error ? error.message : 'Message non transmis. Réessayez.'); }
+    finally { setSending(false); }
   };
 
   const handleReset = () => {
@@ -46,6 +58,8 @@ export const Contact: React.FC<ContactProps> = ({ establishment }) => {
     setFullName('');
     setPhoneOrEmail('');
     setMessage('');
+    setWhatsappUrl('');
+    setContactError('');
   };
 
   const cleanPhone = establishment.phone.replace(/\s+/g, '');
@@ -67,8 +81,8 @@ export const Contact: React.FC<ContactProps> = ({ establishment }) => {
           </h2>
 
           <p className="section-description mx-auto">
-            Une situation privilégiée à Akpakpa. Retrouvez l'ensemble de nos coordonnées officielles
-            pour nous joindre, nous rendre visite ou échanger par message.
+            Retrouvez les coordonnées indiquées pour joindre l'établissement, demander un itinéraire
+            ou échanger par WhatsApp.
           </p>
 
           <div className="gold-divider center" />
@@ -78,7 +92,7 @@ export const Contact: React.FC<ContactProps> = ({ establishment }) => {
         <div className="contact-grid">
           {/* Left Column: Official Contact Slots & Actions */}
           <div className="contact-info-col">
-            <h3 className="info-col-title font-brand">Coordonnées Officielles</h3>
+            <h3 className="info-col-title font-brand">Coordonnées</h3>
 
             {/* Direct Action Buttons Strip */}
             <div className="direct-actions-bar">
@@ -136,7 +150,7 @@ export const Contact: React.FC<ContactProps> = ({ establishment }) => {
               </div>
             </div>
 
-            {/* Horaires d'ouverture officiels */}
+            {/* Horaires d'ouverture */}
             <div className="card-glass hours-box">
               <div className="hours-header">
                 <div className="slot-icon-box sm">
@@ -167,24 +181,25 @@ export const Contact: React.FC<ContactProps> = ({ establishment }) => {
               <div className="form-head">
                 <h3 className="form-title font-brand">Nous Écrire un Message</h3>
                 <p className="form-subtitle">
-                  Remplissez ce formulaire pour formuler une demande particulière, organiser un
-                  événement privé ou échanger avec la direction.
+                  Votre message sera transmis directement au tableau de bord de l’établissement.
                 </p>
               </div>
 
               {submitted ? (
                 <div className="form-success-box">
-                  <div className="success-icon-wrap">
-                    <CheckIcon size={28} />
-                  </div>
-                  <h4 className="success-title font-brand">Message Enregistré</h4>
+                  <h4 className="success-title font-brand">Votre message a été transmis</h4>
                   <p className="success-desc">
-                    Merci <strong>{fullName}</strong>. Votre message a bien été transmis à l'équipe de
-                    direction de Ferrari Lounge 229.
+                    Merci <strong>{fullName}</strong>. L’équipe pourra le consulter dans le tableau de bord.
                   </p>
-                  <p className="success-sub">
-                    Nous vous répondrons dans les meilleurs délais sur vos coordonnées ({phoneOrEmail}).
-                  </p>
+                  <a
+                    className="btn btn-whatsapp"
+                    href={whatsappUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    Vérifier et envoyer par WhatsApp
+                  </a>
+                  <a className="btn btn-outline-red" href={`tel:${cleanPhone}`}>Appeler Ferrari Lounge</a>
                   <button
                     type="button"
                     className="btn btn-outline-red"
@@ -195,6 +210,7 @@ export const Contact: React.FC<ContactProps> = ({ establishment }) => {
                 </div>
               ) : (
                 <form onSubmit={handleSubmit} className="inquiry-form">
+                  {sendError && <p className="form-error" role="alert">{sendError}</p>}
                   <div className="form-group">
                     <label htmlFor="c-name" className="form-label">
                       Nom complet <span className="req">*</span>
@@ -221,8 +237,12 @@ export const Contact: React.FC<ContactProps> = ({ establishment }) => {
                       placeholder="Ex: +229 01 42 68 88 37 ou contact@exemple.bj"
                       className="form-input"
                       value={phoneOrEmail}
-                      onChange={(e) => setPhoneOrEmail(e.target.value)}
+                      onChange={(e) => {
+                        setPhoneOrEmail(e.target.value);
+                        setContactError('');
+                      }}
                     />
+                    {contactError && <p className="form-error" role="alert">{contactError}</p>}
                   </div>
 
                   <div className="form-group">
@@ -260,17 +280,10 @@ export const Contact: React.FC<ContactProps> = ({ establishment }) => {
 
                   <button
                     type="submit"
+                      disabled={sending}
                     className="btn btn-red form-submit-btn"
-                    disabled={isSubmitting}
                   >
-                    {isSubmitting ? (
-                      <span>Transmission en cours...</span>
-                    ) : (
-                      <>
-                        <span>Transmettre mon message</span>
-                        <ArrowRightIcon size={16} />
-                      </>
-                    )}
+                    {sending ? 'Envoi en cours…' : 'Envoyer le message'}
                   </button>
                 </form>
               )}

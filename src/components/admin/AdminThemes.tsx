@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import type { TableTheme } from '../../types';
 import { storageService } from '../../services/storageService';
 import { CloseIcon } from '../common/Icons';
+import { AdminImageField } from './AdminImageField';
 
 interface AdminThemesProps {
   themes: TableTheme[];
@@ -13,15 +14,25 @@ export const AdminThemes: React.FC<AdminThemesProps> = ({ themes }) => {
 
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
+  const [location, setLocation] = useState('');
   const [accentColor, setAccentColor] = useState('#E10600');
   const [isAvailable, setIsAvailable] = useState(true);
+  const [image, setImage] = useState('');
+  const [price, setPrice] = useState<number | ''>('');
+  const [minimumSpend, setMinimumSpend] = useState<number | ''>('');
+  const [capacity, setCapacity] = useState<number | ''>('');
 
   const handleOpenAdd = () => {
     setEditingTheme(null);
     setName('');
     setDescription('');
+    setLocation('');
     setAccentColor('#E10600');
     setIsAvailable(true);
+    setImage('');
+    setPrice('');
+    setMinimumSpend('');
+    setCapacity('');
     setIsModalOpen(true);
   };
 
@@ -29,8 +40,13 @@ export const AdminThemes: React.FC<AdminThemesProps> = ({ themes }) => {
     setEditingTheme(t);
     setName(t.name);
     setDescription(t.description);
+    setLocation(t.location || '');
     setAccentColor(t.accentColor || '#E10600');
     setIsAvailable(t.isAvailable);
+    setImage(t.image || '');
+    setPrice(t.price ?? '');
+    setMinimumSpend(t.minimumSpend ?? '');
+    setCapacity(t.capacity ?? '');
     setIsModalOpen(true);
   };
 
@@ -42,8 +58,13 @@ export const AdminThemes: React.FC<AdminThemesProps> = ({ themes }) => {
       id: editingTheme?.id,
       name: name.trim(),
       description: description.trim(),
+      location: location.trim(),
       accentColor,
       isAvailable,
+      image: image.trim(),
+      price: price === '' ? null : Number(price),
+      minimumSpend: minimumSpend === '' ? null : Number(minimumSpend),
+      capacity: capacity === '' ? null : Number(capacity),
     });
 
     setIsModalOpen(false);
@@ -160,6 +181,29 @@ export const AdminThemes: React.FC<AdminThemesProps> = ({ themes }) => {
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                 />
+              </div>
+
+              <div className="form-group">
+                <label className="form-label">Emplacement de la salle</label>
+                <input type="text" className="form-input" placeholder="Ex. Grand salon" value={location} onChange={(e) => setLocation(e.target.value)} />
+              </div>
+
+              <AdminImageField label="Photo de l’espace" image={image} onChange={setImage} />
+
+              <div className="form-grid-2">
+                <div className="form-group">
+                  <label className="form-label">Tarif (FCFA, facultatif)</label>
+                  <input type="number" min="0" className="form-input" value={price} onChange={(e) => setPrice(e.target.value === '' ? '' : Number(e.target.value))} />
+                </div>
+                <div className="form-group">
+                  <label className="form-label">Capacité (facultative)</label>
+                  <input type="number" min="1" className="form-input" value={capacity} onChange={(e) => setCapacity(e.target.value === '' ? '' : Number(e.target.value))} />
+                </div>
+              </div>
+
+              <div className="form-group">
+                <label className="form-label">Dépense minimum (FCFA, facultative)</label>
+                <input type="number" min="0" className="form-input" value={minimumSpend} onChange={(e) => setMinimumSpend(e.target.value === '' ? '' : Number(e.target.value))} />
               </div>
 
               <div className="form-group">

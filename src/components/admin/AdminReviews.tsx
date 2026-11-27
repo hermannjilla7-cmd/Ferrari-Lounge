@@ -4,7 +4,7 @@ import { storageService } from '../../services/storageService';
 import { TrashIcon } from '../common/Icons';
 
 export const AdminReviews: React.FC = () => {
-  const [reviews, setReviews] = useState<CustomerReview[]>([]);
+  const [reviews, setReviews] = useState<CustomerReview[]>(() => storageService.getReviews());
   const [filter, setFilter] = useState<'all' | 'pending' | 'approved'>('all');
 
   const loadData = () => {
@@ -12,7 +12,6 @@ export const AdminReviews: React.FC = () => {
   };
 
   useEffect(() => {
-    loadData();
     const handleUpdate = () => loadData();
     window.addEventListener('ferrari_data_updated', handleUpdate);
     return () => window.removeEventListener('ferrari_data_updated', handleUpdate);

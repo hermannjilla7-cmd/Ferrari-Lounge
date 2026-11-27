@@ -1,150 +1,60 @@
 import React from 'react';
 import type { EstablishmentConfig } from '../../types';
-import { ShieldCheckIcon, UtensilsIcon, CalendarIcon, CarIcon, ArrowRightIcon } from '../common/Icons';
 import './About.css';
 
 interface AboutProps {
   establishment: EstablishmentConfig;
-  onReserveClick: () => void;
 }
 
-export const About: React.FC<AboutProps> = ({ establishment, onReserveClick }) => {
-  const pillars = [
-    {
-      title: 'Décor & Inspiration Automobile',
-      description:
-        'Un cadre soigné inspiré de la passion automobile et des paddocks légendaires, alliant finitions contemporaines et ambiance feutrée.',
-      icon: <CarIcon size={22} />,
-    },
-    {
-      title: 'Café, Resto & Cocktails',
-      description:
-        'Une expérience gustative complète : du café matinal aux dîners savoureux, accompagnés d’une sélection de cocktails signatures.',
-      icon: <UtensilsIcon size={22} />,
-    },
-    {
-      title: 'Vibration F1 & Soirées Lounge',
-      description:
-        'Retransmission en direct des courses du championnat de Formule 1 et soirées rythmées par les meilleurs DJ de Cotonou.',
-      icon: <CalendarIcon size={22} />,
-    },
-    {
-      title: 'Signature by Auto Craze 229',
-      description:
-        'Le savoir-faire et l’exigence de notre partenaire Auto Craze 229 au service de la culture automobile et de l’accueil à Akpakpa.',
-      icon: <ShieldCheckIcon size={22} />,
-    },
-  ];
+export const About: React.FC<AboutProps> = ({ establishment }) => (
+  <section id="about" className="section-wrapper about-section">
+    <div className="container">
+      <header className="history-heading">
+        <div className="section-tag">Notre Histoire</div>
+        <h2 className="section-title">De la mécanique à la gastronomie</h2>
+      </header>
 
-  return (
-    <section id="about" className="section-wrapper about-section">
-      <div className="about-glow-bg" aria-hidden="true" />
-      <div className="container">
-        {/* Partner Logos Bar */}
-        <div className="partner-strip">
-          <span className="partner-label">Partenaires & Inspirations Officielles :</span>
-          <div className="partner-logos-group">
-            <div className="partner-logo-box">
-              <img
-                src={establishment.partnerLogos.autoCraze}
-                alt="Logo Auto Craze 229"
-                className="partner-img"
-                onError={(e) => {
-                  (e.target as HTMLElement).style.display = 'none';
-                }}
-              />
-              <span className="partner-subtext">Auto Craze 229</span>
-            </div>
-
-            <div className="partner-divider" />
-
-            <div className="partner-logo-box">
-              <img
-                src={establishment.partnerLogos.f1}
-                alt="Logo F1 Formula 1"
-                className="partner-img"
-                onError={(e) => {
-                  (e.target as HTMLElement).style.display = 'none';
-                }}
-              />
-              <span className="partner-subtext">Passion F1</span>
-            </div>
-          </div>
-        </div>
-
-        <div className="about-grid">
-          {/* About Text Left */}
-          <div className="about-content">
-            <div className="section-tag">
-              <span className="section-tag-dot" />
-              <span>À Propos de Notre Établissement</span>
-            </div>
-
-            <h2 className="section-title">
-              L'élégance contemporaine <br />
-              <span className="heading-red">au cœur d'Akpakpa</span>
-            </h2>
-
-            <div className="gold-divider" />
-
-            <p className="about-lead">
-              <strong>Ferrari Lounge 229</strong> est un établissement situé à Akpakpa, Cotonou, au
-              Bénin. Son décor est inspiré de l'univers Ferrari, mêlant caractère automobile et
-              élégance contemporaine.
+      <div className="history-timeline">
+        <article className="history-step history-step-left">
+          <div className="history-card">
+            <span className="history-era">Les origines</span>
+            <h3>Auto Craze 229</h3>
+            <p>
+              Tout a commencé avec un garage automobile à Akpakpa. <strong>Auto Craze 229</strong>,
+              c’était la passion de la mécanique, le style et la performance. L’esprit racing était déjà là.
             </p>
+            <img src="/logo-auto-craze.jpeg" alt="Auto Craze 229" loading="lazy" />
+          </div>
+          <span className="history-marker" aria-hidden="true">01</span>
+        </article>
 
-            <p className="about-body">
-              Porté par la signature <strong>by Auto Craze 229</strong> et son mot d'ordre{' '}
-              <em>« Race. Eat. Drink. Dance. »</em>, notre espace a été pensé pour réunir en un seul
-              lieu les amateurs de bonne chère, de convivialité et de sport automobile. Que vous
-              veniez pour un déjeuner professionnel, un verre en terrasse ou une soirée animée,
-              notre équipe veille à chaque détail.
+        <article className="history-step history-step-right">
+          <div className="history-card">
+            <span className="history-era">L’évolution</span>
+            <h3>Les Chill Out</h3>
+            <p>
+              Un jour, l’idée est née : pourquoi ne pas créer un espace de détente ? Les vendredis,
+              samedis et dimanches, le garage s’est transformé en lieu de vie.
             </p>
-
-            <div className="about-cta-wrap">
-              <button
-                type="button"
-                className="btn btn-red"
-                onClick={onReserveClick}
-              >
-                <span>Réserver votre table</span>
-                <ArrowRightIcon size={16} />
-              </button>
-            </div>
+            <span className="history-vibe">Chill Out Vibes</span>
           </div>
+          <span className="history-marker" aria-hidden="true">02</span>
+        </article>
 
-          {/* About Pillars Grid Right */}
-          <div className="about-pillars">
-            <div className="pillars-grid">
-              {pillars.map((pillar, idx) => (
-                <div key={idx} className="card-glass pillar-card">
-                  <div className="pillar-icon-box">{pillar.icon}</div>
-                  <h3 className="pillar-title font-brand">{pillar.title}</h3>
-                  <p className="pillar-desc">{pillar.description}</p>
-                </div>
-              ))}
-            </div>
-
-            {/* Quick Summary Strip */}
-            <div className="card-luxury about-stat-strip">
-              <div className="strip-item">
-                <span className="strip-val font-brand">Akpakpa</span>
-                <span className="strip-label">Cotonou, Bénin</span>
-              </div>
-              <div className="strip-divider" />
-              <div className="strip-item">
-                <span className="strip-val font-brand">F1 & DJ</span>
-                <span className="strip-label">Soirées & Retransmissions</span>
-              </div>
-              <div className="strip-divider" />
-              <div className="strip-item">
-                <span className="strip-val font-brand">Auto Craze</span>
-                <span className="strip-label">Signature Partenaire</span>
-              </div>
-            </div>
+        <article className="history-step history-step-left">
+          <div className="history-card">
+            <span className="history-era">Aujourd’hui</span>
+            <h3>{establishment.name}</h3>
+            <p>
+              Le garage a déménagé, et l’espace s’est totalement transformé en un Café-Resto-Lounge
+              unique à Cotonou. L’esprit mécanique vit toujours dans chaque détail.{' '}
+              <strong>Ferrari Lounge by Auto Craze 229.</strong>
+            </p>
+            <img src="/logo-ferrari-lounge.jpeg" alt="Ferrari Lounge Logo" loading="lazy" />
           </div>
-        </div>
+          <span className="history-marker" aria-hidden="true">03</span>
+        </article>
       </div>
-    </section>
-  );
-};
+    </div>
+  </section>
+);

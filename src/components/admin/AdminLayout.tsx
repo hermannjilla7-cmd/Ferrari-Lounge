@@ -8,6 +8,8 @@ import type {
   ServiceItem,
   ContactMessage,
   EstablishmentConfig,
+  ApartmentListing,
+  ApartmentRequest,
 } from '../../types';
 import { storageService } from '../../services/storageService';
 import { AdminDashboard } from './AdminDashboard';
@@ -23,7 +25,9 @@ import { AdminReviews } from './AdminReviews';
 import { AdminThemes } from './AdminThemes';
 import { AdminServices } from './AdminServices';
 import { AdminMessages } from './AdminMessages';
+import { AdminApartments } from './AdminApartments';
 import { AdminSettings } from './AdminSettings';
+import { AdminCustomers } from './AdminCustomers';
 import { MenuIcon, CloseIcon } from '../common/Icons';
 import './AdminLayout.css';
 
@@ -36,6 +40,8 @@ interface AdminLayoutProps {
   services: ServiceItem[];
   messages: ContactMessage[];
   establishment: EstablishmentConfig;
+  apartments: ApartmentListing[];
+  apartmentRequests: ApartmentRequest[];
   onLogout: () => void;
   onBackToSite: () => void;
 }
@@ -49,6 +55,8 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
   services,
   messages,
   establishment,
+  apartments,
+  apartmentRequests,
   onLogout,
   onBackToSite,
 }) => {
@@ -76,7 +84,9 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
     { id: 'events', label: 'Événements & F1', icon: '🏎' },
     { id: 'gallery', label: 'Galerie Photos', icon: '🖼' },
     { id: 'reviews', label: 'Avis Clients', icon: '💬' },
+    { id: 'customers', label: 'Clients fidélité', icon: '♙' },
     { id: 'cars', label: 'Location de voitures', icon: '🚗' },
+    { id: 'apartments', label: 'Appartements', icon: '🏠' },
     { id: 'assistance', label: 'Dépannage 24/7', icon: '🛠' },
     { id: 'services', label: 'Services automobiles', icon: '⚙' },
     { id: 'themes', label: 'Thèmes de Table', icon: '🛋' },
@@ -236,7 +246,11 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
 
           {activeTab === 'reviews' && <AdminReviews />}
 
+          {activeTab === 'customers' && <AdminCustomers />}
+
           {activeTab === 'cars' && <AdminRental />}
+
+          {activeTab === 'apartments' && <AdminApartments apartments={apartments} requests={apartmentRequests} />}
 
           {activeTab === 'assistance' && <AdminAssistance />}
 

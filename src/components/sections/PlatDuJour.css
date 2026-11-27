@@ -33,6 +33,13 @@
   object-fit: cover;
 }
 
+.plat-image-placeholder {
+  display: grid;
+  place-items: center;
+  color: var(--color-text-muted);
+  background: linear-gradient(135deg, #19191f, #0c0c10);
+}
+
 .plat-img-overlay {
   position: absolute;
   inset: 0;

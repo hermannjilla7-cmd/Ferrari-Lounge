@@ -50,6 +50,11 @@
 .galerie-item {
   position: relative;
   height: 250px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  color: inherit;
+  text-align: left;
   border-radius: var(--radius-md);
   overflow: hidden;
   cursor: pointer;

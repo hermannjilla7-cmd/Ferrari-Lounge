@@ -5,6 +5,8 @@ import type {
   MenuItem,
   TableTheme,
   Vehicle,
+  ApartmentListing,
+  ApartmentRequest,
   CarRentalRequest,
   RoadsideAssistanceRequest,
   AutomotiveService,
@@ -19,6 +21,12 @@ import type {
   RealAdminStats,
   AdminDashboardStats,
 } from '../types';
+import { deleteFirebaseRecord, syncStorageValueToFirebase } from './firebaseDataService';
+
+const writeLocalData = (key: string, value: string): void => {
+  window.localStorage.setItem(key, value);
+  void syncStorageValueToFirebase(key, value);
+};
 
 // ============================================================================
 // CONFIGURATION OFFICIELLE — FERRARI LOUNGE BY AUTO CRAZE 229
@@ -51,7 +59,41 @@ export const DEFAULT_ESTABLISHMENT: EstablishmentConfig = {
   },
 };
 
-export const DEFAULT_TABLE_THEMES: TableTheme[] = [];
+export const DEFAULT_TABLE_THEMES: TableTheme[] = [
+  {
+    id: 'theme-sf90-stradale',
+    name: 'Salon SF90 Stradale',
+    description: 'Emplacement repris du plan de salle.',
+    location: 'Grand salon',
+    isAvailable: true,
+    accentColor: '#D4AF37',
+    image: 'https://ferrari-lounge.kardeo-4162.chatgpt.site/media/tables/sf90-stradale-20261112.jpg',
+    minimumSpend: 300000,
+    capacity: 15,
+  },
+  {
+    id: 'theme-tonneau-166',
+    name: 'Tonneau 166',
+    description: 'Emplacement repris du plan de salle.',
+    location: 'Tonneau',
+    isAvailable: true,
+    accentColor: '#D4AF37',
+    image: 'https://ferrari-lounge.kardeo-4162.chatgpt.site/media/tables/166-212-20261112.jpg',
+    minimumSpend: 60000,
+    capacity: 4,
+  },
+  {
+    id: 'theme-salon-f430',
+    name: 'Salon F430',
+    description: 'Salon supplémentaire confirmé sur le croquis.',
+    location: 'Salon MS',
+    isAvailable: true,
+    accentColor: '#D4AF37',
+    image: 'https://ferrari-lounge.kardeo-4162.chatgpt.site/media/tables/288-gto-20261112.jpg',
+    minimumSpend: 200000,
+    capacity: 9,
+  },
+];
 
 export const DEFAULT_DAILY_SPECIAL: DailySpecial = {
   id: 'daily-special-empty',
@@ -72,7 +114,36 @@ export const DEFAULT_GALLERY: GalleryItem[] = [];
 
 export const DEFAULT_AUTOMOTIVE_SERVICES: AutomotiveService[] = [];
 
-export const DEFAULT_SERVICES: ServiceItem[] = [];
+export const DEFAULT_SERVICES: ServiceItem[] = [
+  {
+    id: 'service-restaurant', title: 'Restauration', tagline: 'Ferrari Lounge 229',
+    shortDescription: 'Contactez l’équipe pour connaître la carte et commander.',
+    fullDescription: 'Service de restauration Ferrari Lounge.',
+    image: 'https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=1200&q=85',
+    category: 'restaurant', isActive: true, highlights: [],
+  },
+  {
+    id: 'service-location', title: 'Location de voitures', tagline: 'Mobilité',
+    shortDescription: 'Consultez les véhicules renseignés et demandez une disponibilité.',
+    fullDescription: 'Service de location de véhicules.',
+    image: 'https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?auto=format&fit=crop&w=1200&q=85',
+    category: 'location', isActive: true, highlights: [],
+  },
+  {
+    id: 'service-depannage', title: 'Dépannage automobile', tagline: 'Assistance',
+    shortDescription: 'Décrivez votre panne et envoyez votre demande d’assistance.',
+    fullDescription: 'Service d’assistance automobile.',
+    image: 'https://images.unsplash.com/photo-1486262715619-67b85e0b08d3?auto=format&fit=crop&w=1200&q=85',
+    category: 'depannage', isActive: true, highlights: [],
+  },
+  {
+    id: 'service-appartements', title: 'Location d’appartements', tagline: 'Logements',
+    shortDescription: 'Demandez des informations sur les logements et leurs disponibilités.',
+    fullDescription: 'Service de location d’appartements.',
+    image: 'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1200&q=85',
+    category: 'appartements', isActive: true, highlights: [],
+  },
+];
 
 // ============================================================================
 // CLÉS DE PERSISTANCE
@@ -84,8 +155,11 @@ const STORAGE_KEYS = {
   ORDERS: 'ferrari_lounge_orders_v2',
   DAILY_SPECIAL: 'ferrari_lounge_daily_special_v2',
   MENU: 'ferrari_lounge_menu_v2',
+  SERVICES: 'ferrari_lounge_services_v2',
   THEMES: 'ferrari_lounge_themes_v2',
   VEHICLES: 'ferrari_lounge_vehicles_v2',
+  APARTMENTS: 'ferrari_lounge_apartments_v2',
+  APARTMENT_REQUESTS: 'ferrari_lounge_apartment_requests_v2',
   RENTAL_REQUESTS: 'ferrari_lounge_rental_requests_v2',
   ASSISTANCE_REQUESTS: 'ferrari_lounge_assistance_requests_v2',
   AUTOMOTIVE_SERVICES: 'ferrari_lounge_auto_services_v2',
@@ -157,14 +231,14 @@ class StorageService {
       lastLogin: new Date().toISOString(),
     };
 
-    localStorage.setItem(STORAGE_KEYS.ADMIN_CONFIG, JSON.stringify(config));
+    writeLocalData(STORAGE_KEYS.ADMIN_CONFIG, JSON.stringify(config));
 
     const session: AdminUserSession = {
       username: config.username!,
       displayName: config.displayName!,
       token: 'sess_' + Date.now().toString(36),
     };
-    localStorage.setItem(STORAGE_KEYS.ADMIN_SESSION, JSON.stringify(session));
+    writeLocalData(STORAGE_KEYS.ADMIN_SESSION, JSON.stringify(session));
     this.notify();
     return session;
   }
@@ -182,14 +256,14 @@ class StorageService {
     const testHash = await sha256(config.salt + passwordPlain);
     if (testHash === config.passwordHash) {
       config.lastLogin = new Date().toISOString();
-      localStorage.setItem(STORAGE_KEYS.ADMIN_CONFIG, JSON.stringify(config));
+      writeLocalData(STORAGE_KEYS.ADMIN_CONFIG, JSON.stringify(config));
 
       const session: AdminUserSession = {
         username: config.username!,
         displayName: config.displayName || 'Direction Ferrari Lounge',
         token: 'sess_' + Date.now().toString(36),
       };
-      localStorage.setItem(STORAGE_KEYS.ADMIN_SESSION, JSON.stringify(session));
+      writeLocalData(STORAGE_KEYS.ADMIN_SESSION, JSON.stringify(session));
       this.notify();
       return session;
     }
@@ -230,7 +304,7 @@ class StorageService {
   }
 
   saveEstablishment(config: EstablishmentConfig): void {
-    localStorage.setItem(STORAGE_KEYS.ESTABLISHMENT, JSON.stringify(config));
+    writeLocalData(STORAGE_KEYS.ESTABLISHMENT, JSON.stringify(config));
     this.notify();
   }
 
@@ -253,7 +327,7 @@ class StorageService {
       createdAt: new Date().toISOString(),
     };
     list.unshift(newRes);
-    localStorage.setItem(STORAGE_KEYS.RESERVATIONS, JSON.stringify(list));
+    writeLocalData(STORAGE_KEYS.RESERVATIONS, JSON.stringify(list));
     this.notify();
     return newRes;
   }
@@ -265,7 +339,7 @@ class StorageService {
       list[idx].status = status;
       list[idx].updatedAt = new Date().toISOString();
       if (note !== undefined) list[idx].internalNote = note;
-      localStorage.setItem(STORAGE_KEYS.RESERVATIONS, JSON.stringify(list));
+      writeLocalData(STORAGE_KEYS.RESERVATIONS, JSON.stringify(list));
       this.notify();
     }
   }
@@ -275,14 +349,15 @@ class StorageService {
     const idx = list.findIndex((r) => r.id === id);
     if (idx !== -1) {
       list[idx].internalNote = note;
-      localStorage.setItem(STORAGE_KEYS.RESERVATIONS, JSON.stringify(list));
+      writeLocalData(STORAGE_KEYS.RESERVATIONS, JSON.stringify(list));
       this.notify();
     }
   }
 
   deleteReservation(id: string): void {
     const list = this.getReservations().filter((r) => r.id !== id);
-    localStorage.setItem(STORAGE_KEYS.RESERVATIONS, JSON.stringify(list));
+    writeLocalData(STORAGE_KEYS.RESERVATIONS, JSON.stringify(list));
+    void deleteFirebaseRecord('reservations', id);
     this.notify();
   }
 
@@ -305,7 +380,7 @@ class StorageService {
       createdAt: new Date().toISOString(),
     };
     list.unshift(newOrder);
-    localStorage.setItem(STORAGE_KEYS.ORDERS, JSON.stringify(list));
+    writeLocalData(STORAGE_KEYS.ORDERS, JSON.stringify(list));
     this.notify();
     return newOrder;
   }
@@ -316,14 +391,15 @@ class StorageService {
     if (idx !== -1) {
       list[idx].status = status;
       if (note !== undefined) list[idx].internalNote = note;
-      localStorage.setItem(STORAGE_KEYS.ORDERS, JSON.stringify(list));
+      writeLocalData(STORAGE_KEYS.ORDERS, JSON.stringify(list));
       this.notify();
     }
   }
 
   deleteOrder(id: string): void {
     const list = this.getOrders().filter((o) => o.id !== id);
-    localStorage.setItem(STORAGE_KEYS.ORDERS, JSON.stringify(list));
+    writeLocalData(STORAGE_KEYS.ORDERS, JSON.stringify(list));
+    void deleteFirebaseRecord('orders', id);
     this.notify();
   }
 
@@ -338,7 +414,7 @@ class StorageService {
   }
 
   saveDailySpecial(ds: DailySpecial): void {
-    localStorage.setItem(STORAGE_KEYS.DAILY_SPECIAL, JSON.stringify(ds));
+    writeLocalData(STORAGE_KEYS.DAILY_SPECIAL, JSON.stringify(ds));
     this.notify();
   }
 
@@ -358,7 +434,7 @@ class StorageService {
       const idx = list.findIndex((m) => m.id === item.id);
       if (idx !== -1) {
         list[idx] = { ...list[idx], ...item };
-        localStorage.setItem(STORAGE_KEYS.MENU, JSON.stringify(list));
+        writeLocalData(STORAGE_KEYS.MENU, JSON.stringify(list));
         this.notify();
         return list[idx];
       }
@@ -370,14 +446,15 @@ class StorageService {
       isDemo: false,
     };
     list.unshift(newItem);
-    localStorage.setItem(STORAGE_KEYS.MENU, JSON.stringify(list));
+    writeLocalData(STORAGE_KEYS.MENU, JSON.stringify(list));
     this.notify();
     return newItem;
   }
 
   deleteMenuItem(id: string): void {
     const list = this.getMenuItems().filter((m) => m.id !== id);
-    localStorage.setItem(STORAGE_KEYS.MENU, JSON.stringify(list));
+    writeLocalData(STORAGE_KEYS.MENU, JSON.stringify(list));
+    void deleteFirebaseRecord('menuItems', id);
     this.notify();
   }
 
@@ -385,7 +462,34 @@ class StorageService {
   getTableThemes(): TableTheme[] {
     try {
       const data = localStorage.getItem(STORAGE_KEYS.THEMES);
-      return data ? JSON.parse(data) : DEFAULT_TABLE_THEMES;
+      const themes: TableTheme[] = data ? JSON.parse(data) : [];
+      let themesChanged = false;
+      DEFAULT_TABLE_THEMES.forEach((defaultTheme) => {
+        const existingTheme = themes.find((theme) => theme.id === defaultTheme.id
+          || theme.name.toLowerCase() === defaultTheme.name.toLowerCase());
+        if (existingTheme) {
+          const needsUpdate = existingTheme.name !== defaultTheme.name
+            || existingTheme.description !== defaultTheme.description
+            || existingTheme.location !== defaultTheme.location
+            || existingTheme.image !== defaultTheme.image
+            || existingTheme.minimumSpend !== defaultTheme.minimumSpend
+            || existingTheme.capacity !== defaultTheme.capacity;
+          if (needsUpdate) {
+            Object.assign(existingTheme, {
+              ...defaultTheme,
+              isAvailable: existingTheme.isAvailable,
+            });
+            themesChanged = true;
+          }
+        } else {
+          themes.push(defaultTheme);
+          themesChanged = true;
+        }
+      });
+      if (themesChanged) {
+        writeLocalData(STORAGE_KEYS.THEMES, JSON.stringify(themes));
+      }
+      return themes;
     } catch {
       return DEFAULT_TABLE_THEMES;
     }
@@ -397,7 +501,7 @@ class StorageService {
       const idx = list.findIndex((item) => item.id === t.id);
       if (idx !== -1) {
         list[idx] = { ...list[idx], ...t };
-        localStorage.setItem(STORAGE_KEYS.THEMES, JSON.stringify(list));
+        writeLocalData(STORAGE_KEYS.THEMES, JSON.stringify(list));
         this.notify();
         return list[idx];
       }
@@ -407,14 +511,15 @@ class StorageService {
       id: 'theme-' + Date.now(),
     };
     list.push(newTheme);
-    localStorage.setItem(STORAGE_KEYS.THEMES, JSON.stringify(list));
+    writeLocalData(STORAGE_KEYS.THEMES, JSON.stringify(list));
     this.notify();
     return newTheme;
   }
 
   deleteTableTheme(id: string): void {
     const list = this.getTableThemes().filter((t) => t.id !== id);
-    localStorage.setItem(STORAGE_KEYS.THEMES, JSON.stringify(list));
+    writeLocalData(STORAGE_KEYS.THEMES, JSON.stringify(list));
+    void deleteFirebaseRecord('tableThemes', id);
     this.notify();
   }
 
@@ -423,9 +528,40 @@ class StorageService {
     const idx = list.findIndex((t) => t.id === id);
     if (idx !== -1) {
       list[idx].isAvailable = !list[idx].isAvailable;
-      localStorage.setItem(STORAGE_KEYS.THEMES, JSON.stringify(list));
+      writeLocalData(STORAGE_KEYS.THEMES, JSON.stringify(list));
       this.notify();
     }
+  }
+
+  // --- VÉHICULES (Zéro faux véhicule par défaut) ---
+  getApartments(): ApartmentListing[] {
+    try { return JSON.parse(localStorage.getItem(STORAGE_KEYS.APARTMENTS) || '[]'); } catch { return []; }
+  }
+
+  saveApartment(apartment: Omit<ApartmentListing, 'id'> & { id?: string }): ApartmentListing {
+    const list = this.getApartments();
+    const saved = { ...apartment, id: apartment.id || `apt-${Date.now()}` };
+    const index = list.findIndex((item) => item.id === saved.id);
+    if (index >= 0) list[index] = saved; else list.unshift(saved);
+    writeLocalData(STORAGE_KEYS.APARTMENTS, JSON.stringify(list));
+    this.notify();
+    return saved;
+  }
+
+  deleteApartment(id: string): void {
+    writeLocalData(STORAGE_KEYS.APARTMENTS, JSON.stringify(this.getApartments().filter((item) => item.id !== id)));
+    void deleteFirebaseRecord('apartments', id);
+    this.notify();
+  }
+
+  getApartmentRequests(): ApartmentRequest[] {
+    try { return JSON.parse(localStorage.getItem(STORAGE_KEYS.APARTMENT_REQUESTS) || '[]'); } catch { return []; }
+  }
+
+  updateApartmentRequestStatus(id: string, status: ApartmentRequest['status']): void {
+    const requests = this.getApartmentRequests().map((request) => request.id === id ? { ...request, status } : request);
+    writeLocalData(STORAGE_KEYS.APARTMENT_REQUESTS, JSON.stringify(requests));
+    this.notify();
   }
 
   // --- VÉHICULES (Zéro faux véhicule par défaut) ---
@@ -444,7 +580,7 @@ class StorageService {
       const idx = list.findIndex((item) => item.id === v.id);
       if (idx !== -1) {
         list[idx] = { ...list[idx], ...v };
-        localStorage.setItem(STORAGE_KEYS.VEHICLES, JSON.stringify(list));
+        writeLocalData(STORAGE_KEYS.VEHICLES, JSON.stringify(list));
         this.notify();
         return list[idx];
       }
@@ -454,14 +590,15 @@ class StorageService {
       id: 'veh-' + Date.now(),
     };
     list.push(newV);
-    localStorage.setItem(STORAGE_KEYS.VEHICLES, JSON.stringify(list));
+    writeLocalData(STORAGE_KEYS.VEHICLES, JSON.stringify(list));
     this.notify();
     return newV;
   }
 
   deleteVehicle(id: string): void {
     const list = this.getVehicles().filter((v) => v.id !== id);
-    localStorage.setItem(STORAGE_KEYS.VEHICLES, JSON.stringify(list));
+    writeLocalData(STORAGE_KEYS.VEHICLES, JSON.stringify(list));
+    void deleteFirebaseRecord('vehicles', id);
     this.notify();
   }
 
@@ -484,7 +621,7 @@ class StorageService {
       createdAt: new Date().toISOString(),
     };
     list.unshift(newReq);
-    localStorage.setItem(STORAGE_KEYS.RENTAL_REQUESTS, JSON.stringify(list));
+    writeLocalData(STORAGE_KEYS.RENTAL_REQUESTS, JSON.stringify(list));
     this.notify();
     return newReq;
   }
@@ -495,14 +632,15 @@ class StorageService {
     if (idx !== -1) {
       list[idx].status = status;
       if (note !== undefined) list[idx].internalNote = note;
-      localStorage.setItem(STORAGE_KEYS.RENTAL_REQUESTS, JSON.stringify(list));
+      writeLocalData(STORAGE_KEYS.RENTAL_REQUESTS, JSON.stringify(list));
       this.notify();
     }
   }
 
   deleteRentalRequest(id: string): void {
     const list = this.getRentalRequests().filter((r) => r.id !== id);
-    localStorage.setItem(STORAGE_KEYS.RENTAL_REQUESTS, JSON.stringify(list));
+    writeLocalData(STORAGE_KEYS.RENTAL_REQUESTS, JSON.stringify(list));
+    void deleteFirebaseRecord('rentalRequests', id);
     this.notify();
   }
 
@@ -527,7 +665,7 @@ class StorageService {
       createdAt: new Date().toISOString(),
     };
     list.unshift(newReq);
-    localStorage.setItem(STORAGE_KEYS.ASSISTANCE_REQUESTS, JSON.stringify(list));
+    writeLocalData(STORAGE_KEYS.ASSISTANCE_REQUESTS, JSON.stringify(list));
     this.notify();
     return newReq;
   }
@@ -538,14 +676,15 @@ class StorageService {
     if (idx !== -1) {
       list[idx].status = status;
       if (note !== undefined) list[idx].internalNote = note;
-      localStorage.setItem(STORAGE_KEYS.ASSISTANCE_REQUESTS, JSON.stringify(list));
+      writeLocalData(STORAGE_KEYS.ASSISTANCE_REQUESTS, JSON.stringify(list));
       this.notify();
     }
   }
 
   deleteAssistanceRequest(id: string): void {
     const list = this.getAssistanceRequests().filter((a) => a.id !== id);
-    localStorage.setItem(STORAGE_KEYS.ASSISTANCE_REQUESTS, JSON.stringify(list));
+    writeLocalData(STORAGE_KEYS.ASSISTANCE_REQUESTS, JSON.stringify(list));
+    void deleteFirebaseRecord('assistanceRequests', id);
     this.notify();
   }
 
@@ -560,7 +699,12 @@ class StorageService {
   }
 
   getServices(): ServiceItem[] {
-    return [];
+    try {
+      const data = localStorage.getItem(STORAGE_KEYS.SERVICES);
+      return data ? JSON.parse(data) : DEFAULT_SERVICES;
+    } catch {
+      return DEFAULT_SERVICES;
+    }
   }
 
   saveService(s: Omit<ServiceItem, 'id'> & { id?: string }): ServiceItem {
@@ -569,7 +713,7 @@ class StorageService {
       const idx = list.findIndex((item) => item.id === s.id);
       if (idx !== -1) {
         list[idx] = { ...list[idx], ...s };
-        localStorage.setItem(STORAGE_KEYS.AUTOMOTIVE_SERVICES, JSON.stringify(list));
+        writeLocalData(STORAGE_KEYS.SERVICES, JSON.stringify(list));
         this.notify();
         return list[idx];
       }
@@ -579,7 +723,7 @@ class StorageService {
       id: 'srv-' + Date.now(),
     };
     list.push(newS);
-    localStorage.setItem(STORAGE_KEYS.AUTOMOTIVE_SERVICES, JSON.stringify(list));
+    writeLocalData(STORAGE_KEYS.SERVICES, JSON.stringify(list));
     this.notify();
     return newS;
   }
@@ -589,7 +733,7 @@ class StorageService {
     const item = list.find((s) => s.id === id);
     if (item) {
       item.isActive = !item.isActive;
-      localStorage.setItem(STORAGE_KEYS.AUTOMOTIVE_SERVICES, JSON.stringify(list));
+      writeLocalData(STORAGE_KEYS.SERVICES, JSON.stringify(list));
       this.notify();
     }
   }
@@ -600,7 +744,7 @@ class StorageService {
       const idx = list.findIndex((item) => item.id === s.id);
       if (idx !== -1) {
         list[idx] = { ...list[idx], ...s };
-        localStorage.setItem(STORAGE_KEYS.AUTOMOTIVE_SERVICES, JSON.stringify(list));
+        writeLocalData(STORAGE_KEYS.AUTOMOTIVE_SERVICES, JSON.stringify(list));
         this.notify();
         return list[idx];
       }
@@ -610,14 +754,15 @@ class StorageService {
       id: 'srv-' + Date.now(),
     };
     list.push(newS);
-    localStorage.setItem(STORAGE_KEYS.AUTOMOTIVE_SERVICES, JSON.stringify(list));
+    writeLocalData(STORAGE_KEYS.AUTOMOTIVE_SERVICES, JSON.stringify(list));
     this.notify();
     return newS;
   }
 
   deleteAutomotiveService(id: string): void {
     const list = this.getAutomotiveServices().filter((s) => s.id !== id);
-    localStorage.setItem(STORAGE_KEYS.AUTOMOTIVE_SERVICES, JSON.stringify(list));
+    writeLocalData(STORAGE_KEYS.AUTOMOTIVE_SERVICES, JSON.stringify(list));
+    void deleteFirebaseRecord('automotiveServices', id);
     this.notify();
   }
 
@@ -626,7 +771,7 @@ class StorageService {
     const item = list.find((m) => m.id === id);
     if (item) {
       item.isActive = !item.isActive;
-      localStorage.setItem(STORAGE_KEYS.MENU, JSON.stringify(list));
+      writeLocalData(STORAGE_KEYS.MENU, JSON.stringify(list));
       this.notify();
     }
   }
@@ -647,7 +792,7 @@ class StorageService {
       const idx = list.findIndex((item) => item.id === e.id);
       if (idx !== -1) {
         list[idx] = { ...list[idx], ...e };
-        localStorage.setItem(STORAGE_KEYS.EVENTS, JSON.stringify(list));
+        writeLocalData(STORAGE_KEYS.EVENTS, JSON.stringify(list));
         this.notify();
         return list[idx];
       }
@@ -657,14 +802,15 @@ class StorageService {
       id: 'evt-' + Date.now(),
     };
     list.push(newE);
-    localStorage.setItem(STORAGE_KEYS.EVENTS, JSON.stringify(list));
+    writeLocalData(STORAGE_KEYS.EVENTS, JSON.stringify(list));
     this.notify();
     return newE;
   }
 
   deleteEvent(id: string): void {
     const list = this.getEvents().filter((e) => e.id !== id);
-    localStorage.setItem(STORAGE_KEYS.EVENTS, JSON.stringify(list));
+    writeLocalData(STORAGE_KEYS.EVENTS, JSON.stringify(list));
+    void deleteFirebaseRecord('events', id);
     this.notify();
   }
 
@@ -684,7 +830,7 @@ class StorageService {
       const idx = list.findIndex((item) => item.id === g.id);
       if (idx !== -1) {
         list[idx] = { ...list[idx], ...g };
-        localStorage.setItem(STORAGE_KEYS.GALLERY, JSON.stringify(list));
+        writeLocalData(STORAGE_KEYS.GALLERY, JSON.stringify(list));
         this.notify();
         return list[idx];
       }
@@ -694,14 +840,15 @@ class StorageService {
       id: 'gal-' + Date.now(),
     };
     list.push(newG);
-    localStorage.setItem(STORAGE_KEYS.GALLERY, JSON.stringify(list));
+    writeLocalData(STORAGE_KEYS.GALLERY, JSON.stringify(list));
     this.notify();
     return newG;
   }
 
   deleteGalleryItem(id: string): void {
     const list = this.getGallery().filter((g) => g.id !== id);
-    localStorage.setItem(STORAGE_KEYS.GALLERY, JSON.stringify(list));
+    writeLocalData(STORAGE_KEYS.GALLERY, JSON.stringify(list));
+    void deleteFirebaseRecord('gallery', id);
     this.notify();
   }
 
@@ -724,7 +871,7 @@ class StorageService {
       createdAt: new Date().toISOString(),
     };
     list.unshift(newR);
-    localStorage.setItem(STORAGE_KEYS.REVIEWS, JSON.stringify(list));
+    writeLocalData(STORAGE_KEYS.REVIEWS, JSON.stringify(list));
     this.notify();
     return newR;
   }
@@ -734,7 +881,7 @@ class StorageService {
     const idx = list.findIndex((r) => r.id === id);
     if (idx !== -1) {
       list[idx].isApproved = isApproved;
-      localStorage.setItem(STORAGE_KEYS.REVIEWS, JSON.stringify(list));
+      writeLocalData(STORAGE_KEYS.REVIEWS, JSON.stringify(list));
       this.notify();
     }
   }
@@ -745,7 +892,8 @@ class StorageService {
 
   deleteReview(id: string): void {
     const list = this.getReviews().filter((r) => r.id !== id);
-    localStorage.setItem(STORAGE_KEYS.REVIEWS, JSON.stringify(list));
+    writeLocalData(STORAGE_KEYS.REVIEWS, JSON.stringify(list));
+    void deleteFirebaseRecord('reviews', id);
     this.notify();
   }
 
@@ -768,7 +916,7 @@ class StorageService {
       createdAt: new Date().toISOString(),
     };
     list.unshift(newMsg);
-    localStorage.setItem(STORAGE_KEYS.MESSAGES, JSON.stringify(list));
+    writeLocalData(STORAGE_KEYS.MESSAGES, JSON.stringify(list));
     this.notify();
     return newMsg;
   }
@@ -779,14 +927,15 @@ class StorageService {
     if (msg) {
       msg.isTreated = isTreated;
       if (note !== undefined) msg.internalNote = note;
-      localStorage.setItem(STORAGE_KEYS.MESSAGES, JSON.stringify(list));
+      writeLocalData(STORAGE_KEYS.MESSAGES, JSON.stringify(list));
       this.notify();
     }
   }
 
   deleteMessage(id: string): void {
     const list = this.getMessages().filter((m) => m.id !== id);
-    localStorage.setItem(STORAGE_KEYS.MESSAGES, JSON.stringify(list));
+    writeLocalData(STORAGE_KEYS.MESSAGES, JSON.stringify(list));
+    void deleteFirebaseRecord('messages', id);
     this.notify();
   }
 

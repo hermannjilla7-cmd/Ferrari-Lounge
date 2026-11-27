@@ -2,9 +2,10 @@ import React, { useState, useEffect } from 'react';
 import type { GalleryItem } from '../../types';
 import { storageService } from '../../services/storageService';
 import { TrashIcon, PlusIcon, CloseIcon } from '../common/Icons';
+import { AdminImageField } from './AdminImageField';
 
 export const AdminGallery: React.FC = () => {
-  const [items, setItems] = useState<GalleryItem[]>([]);
+  const [items, setItems] = useState<GalleryItem[]>(() => storageService.getGallery());
   const [showAdd, setShowAdd] = useState(false);
 
   // Form states
@@ -17,7 +18,6 @@ export const AdminGallery: React.FC = () => {
   };
 
   useEffect(() => {
-    loadData();
     const handleUpdate = () => loadData();
     window.addEventListener('ferrari_data_updated', handleUpdate);
     return () => window.removeEventListener('ferrari_data_updated', handleUpdate);
@@ -150,19 +150,7 @@ export const AdminGallery: React.FC = () => {
                 </select>
               </div>
 
-              <div className="form-group">
-                <label className="form-label">
-                  URL de l'image <span className="req">*</span>
-                </label>
-                <input
-                  type="url"
-                  required
-                  placeholder="https://..."
-                  className="form-input"
-                  value={image}
-                  onChange={(e) => setImage(e.target.value)}
-                />
-              </div>
+              <AdminImageField label="Photo" image={image} onChange={setImage} />
 
               <div className="modal-actions mt-4 flex justify-end gap-3">
                 <button
